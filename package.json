@@ -1,11 +1,11 @@
 {
-  "name": "video-tool",
+  "name": "hanbeol",
   "version": "0.1.0",
   "private": true,
   "description": "One script in, a set of YouTube videos out",
   "type": "module",
   "bin": {
-    "vt": "bin/cli.mjs"
+    "hanbeol": "bin/cli.mjs"
   },
   "engines": {
     "node": ">=22"
@@ -15,5 +15,6 @@
   },
   "dependencies": {
     "playwright-core": "^1.66.1"
-  }
+  },
+  "license": "Apache-2.0"
 }

@@ -1,8 +1,9 @@
 // Script file -> validated, timed scene list per format.
-import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto';
+import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { spawnSync } from 'node:child_process';
 
 export const FORMATS = { wide: { width: 1920, height: 1080 }, tall: { width: 1080, height: 1920 } };
 export const FPS = 30;
+export const LEAD = .25, TAIL = .45; // quiet before and after a recorded voice
 const CLIP = /\.(mp4|mov|webm|mkv)$/i, STILL = /\.(jpe?g|png|webp|gif|svg|avif)$/i;
 const TYPES = {
   hook: ['lines'], say: ['lines'], quote: ['text'], compare: ['items'], steps: ['items'], doc: ['rows'], numbers: ['items'], outro: ['lines'],
@@ -16,6 +17,12 @@ export function readingTime(scene, format) {
   const [base, per, floor] = format === 'tall' ? [1.3, .085, 2.4] : [1.6, .095, 2.8];
   const extra = { compare: 1.4, steps: 1.2, numbers: 1.0, doc: .6, outro: .8 }[scene.type] || 0;
   return Math.round(Math.max(floor, Math.min(12, base + per * cjk + per * .45 * latin + extra)) * 10) / 10;
+}
+
+function seconds(file) {
+  const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=codec_type:format=duration', '-of', 'json', file], { encoding: 'utf8', windowsHide: true });
+  if (r.error) throw Error('ffprobe is not installed or not on PATH');
+  try { const j = JSON.parse(r.stdout); return j.streams?.length && +j.format.duration || 0 } catch { return 0 }
 }
 
 export function load(file) {
@@ -43,7 +50,13 @@ export function load(file) {
       o.file = path.resolve(dir, o.src); if (!fs.existsSync(o.file)) bad.push(`${at}: file not found: ${o.src}`);
       o.clip = CLIP.test(o.src); return o;
     };
-    return { ...s, id, images: Array.isArray(s.images) ? s.images.map((m, i) => media(m, `images[${i}]`)) : undefined, items: Array.isArray(s.items) ? s.items.map((i, k) => i.image ? { ...i, image: media(i.image, `items[${k}].image`) } : i) : undefined };
+    let voice;
+    if (s.voice !== undefined) {
+      const f = typeof s.voice === 'string' && path.resolve(dir, s.voice);
+      if (!f) bad.push(`${at}: voice must be a sound file name`); else if (!fs.existsSync(f)) bad.push(`${at}: file not found: ${s.voice}`);
+      else { voice = { file: f, dur: seconds(f) }; if (!voice.dur) bad.push(`${at}: no sound in ${s.voice}`); else if (s.dur < LEAD + voice.dur) bad.push(`${at}: the voice runs ${voice.dur.toFixed(1)}s, longer than dur ${s.dur}`) }
+    }
+    return { ...s, id, voice, images: Array.isArray(s.images) ? s.images.map((m, i) => media(m, `images[${i}]`)) : undefined, items: Array.isArray(s.items) ? s.items.map((i, k) => i.image ? { ...i, image: media(i.image, `items[${k}].image`) } : i) : undefined };
   });
   const th = raw.thumbnail; let thumb;
   if (th !== undefined) {
@@ -61,17 +74,17 @@ export function load(file) {
 
 /** What a template sees (window.VIDEO) plus the media table the server and the clip player use. */
 export function compile(script, format) {
-  const media = {}, clips = {}; let t = 0;
+  const media = {}, clips = {}, voices = []; let t = 0;
   const scenes = script.scenes.filter(s => !s.in || [].concat(s.in).includes(format)).map(s => {
-    const dur = s.dur || readingTime(s, format), start = t; t = Math.round((t + dur) * 1000) / 1000;
+    const dur = s.dur || Math.round(Math.max(readingTime(s, format), s.voice ? LEAD + s.voice.dur + TAIL : 0) * FPS) / FPS, start = t; if (s.voice) voices.push({ ...s.voice, at: start + LEAD }); t = Math.round((t + dur) * 1000) / 1000;
     const use = (m, i) => {
       const key = crypto.createHash('sha1').update([m.file, m.start || 0, s.id, i].join('|')).digest('hex').slice(0, 10);
       if (m.clip) { const name = `clip-${key}.jpg`; clips[name] = { file: m.file, from: m.start || 0, speed: m.speed || 1, start, dur }; return m.focus ? { src: name, focus: m.focus } : name }
       const name = `img-${key}${path.extname(m.file).toLowerCase()}`; media[name] = m.file; return m.focus ? { src: name, focus: m.focus } : name;
     };
-    const { in: _, chapter, ...rest } = s;
+    const { in: _, chapter, voice, ...rest } = s;
     return { ...rest, dur, images: s.images?.map(use), items: s.items?.map((i, k) => i.image ? { ...i, image: use(i.image, 'i' + k) } : i), rows: s.rows?.map(r => typeof r === 'string' ? { t: r } : r) };
   });
   if (!scenes.length) throw new ScriptError([`no scene is left for "${format}"`]);
-  return { video: { id: 'video', title: script.title, theme: script.theme, scenes }, media, clips, duration: t };
+  return { video: { id: 'video', title: script.title, theme: script.theme, scenes }, media, clips, voices, duration: t };
 }

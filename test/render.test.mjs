@@ -17,3 +17,19 @@ test('clip frames are exact across chunk borders, and sound is as long as the pi
   const first = calls; await go(); assert.equal(calls, first, 'finished chunks must be reused');
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('a recorded voice sets the scene length, starts on its scene, and pushes the music down', { timeout: 100000 }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-v-')), tdir = path.join(dir, 'tpl'); fs.mkdirSync(tdir);
+  ff(['-f', 'lavfi', '-i', 'sine=1000:d=4', path.join(dir, 'voice.wav')]); ff(['-f', 'lavfi', '-i', 'sine=200:d=3', path.join(dir, 'song.wav')]); fs.writeFileSync(path.join(dir, 'empty.wav'), 'x');
+  fs.writeFileSync(path.join(tdir, 'template.html'), `<body><script src="data/video.js"></script><script>window.STAGE={ready:1,seek(){},texts(){return[]}}</script>`);
+  const put = (o, n) => { const f = path.join(dir, n); fs.writeFileSync(f, JSON.stringify(o)); return f }, say = { type: 'say', lines: ['a'] };
+  assert.throws(() => load(put({ title: 't', scenes: [{ ...say, voice: 'empty.wav' }] }, 'a.json')), /no sound in/); assert.throws(() => load(put({ title: 't', scenes: [{ ...say, voice: 'voice.wav', dur: 2 }] }, 'b.json')), /longer than dur/);
+  const script = load(put({ title: 't', music: 'song.wav', scenes: [{ ...say, dur: 3 }, { ...say, voice: 'voice.wav' }] }, 's.json')), comp = compile(script, 'tall'), out = path.join(dir, 'o.mp4');
+  assert.ok(Math.abs(comp.video.scenes[1].dur - 4.7) < .04); assert.equal(comp.video.scenes[1].voice, undefined);
+  await render({ template: { dir: tdir, sound: { cut: 'none' } }, comp, format: 'tall', script, out, cache: path.join(dir, 'c'), workers: 2 });
+  const raw = ff(['-i', out, '-ac', '1', '-ar', '8000', '-f', 'f32le', '-']), a = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length));
+  const tone = (hz, from, to) => { let x = 0, y = 0; for (let i = from * 8000 | 0; i < to * 8000; i++) { x += a[i] * Math.cos(i * hz * Math.PI / 4000); y += a[i] * Math.sin(i * hz * Math.PI / 4000) } return 2 * Math.hypot(x, y) / ((to - from) * 8000) };
+  assert.ok(tone(1000, 4, 7) > .05, 'voice is heard'); assert.ok(tone(1000, 1, 3) < .003, 'voice waits for its scene'); assert.ok(tone(1000, 3.3, 3.6) > .03, 'voice starts on time');
+  assert.ok(tone(200, 4, 7) < tone(1000, 4, 7) / 4, `music ${tone(200, 4, 7)} against voice ${tone(1000, 4, 7)}`); assert.ok(tone(200, 1, 2.8) > 2 * tone(200, 4, 7), 'music was louder before');
+  fs.rmSync(dir, { recursive: true, force: true });
+});

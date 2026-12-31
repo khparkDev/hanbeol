@@ -2,7 +2,7 @@
 import fs from 'node:fs'; import path from 'node:path'; import { parseArgs } from 'node:util';
 import { load, compile, FORMATS, ScriptError } from '../src/script.mjs'; import { list, pick } from '../src/pick.mjs'; import { publish } from '../src/publish.mjs';
 import { render, thumbnail } from '../src/render.mjs'; import { check } from '../src/check.mjs'; import { serve, clipFrames } from '../src/stage.mjs';
-const HELP = `Usage: vt <command> [script.json] [options]
+const HELP = `Usage: hanbeol <command> [script.json] [options]
 
   make <script>       wide + tall video, thumbnail, title/description/chapters
   check <script>      look for cut, hidden, tiny text and scenes that stand still

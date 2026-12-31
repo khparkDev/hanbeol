@@ -32,10 +32,14 @@ export async function render({ template, comp, format, script, out, cache, worke
   const m = script.music, own = typeof m === 'string' && /\.\w{2,4}$/.test(m) ? path.resolve(script.dir, m) : null, cuts = []; let t = 0; for (const s of comp.video.scenes) { if (t) cuts.push(t); t += s.dur }
   if (own && !fs.existsSync(own)) throw Error(`music file not found: ${m}`);
   const pcm = path.join(dir, 'sound.f32'); fs.writeFileSync(pcm, soundtrack(comp.duration, cuts, { mood: !own && typeof m === 'string' ? m : template.sound?.mood, cut: template.sound?.cut, music: m !== false && !own }));
-  const inputs = ['-f', 'f32le', '-ar', '48000', '-ac', '2', '-i', pcm], level = 'loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000';
-  if (own) inputs.push('-stream_loop', '-1', '-i', own);
-  const graph = own ? `[2:a]atrim=0:${comp.duration},afade=t=out:st=${Math.max(0, comp.duration - 1.5)}:d=1.5[m];[1:a][m]amix=inputs=2:normalize=0,${level}[a]` : `[1:a]${m === false && template.sound?.cut === 'none' ? 'anull' : level}[a]`;
-  await run('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', listFile, ...inputs, '-filter_complex', graph, '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-t', String(comp.duration), '-movflags', '+faststart', out]);
+  const inputs = ['-f', 'f32le', '-ar', '48000', '-ac', '2', '-i', pcm], level = 'loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000', D = comp.duration, voices = comp.voices || [], graph = [];
+  if (own) { inputs.push('-stream_loop', '-1', '-i', own); graph.push(`[2:a]aresample=48000,aformat=channel_layouts=stereo,atrim=0:${D},afade=t=out:st=${Math.max(0, D - 1.5)}:d=1.5[m]`, '[1:a][m]amix=inputs=2:normalize=0[bed]') } else graph.push('[1:a]anull[bed]');
+  if (voices.length) { // one voice level, and the music steps back while someone speaks
+    voices.forEach((v, i) => { const k = (own ? 3 : 2) + i; inputs.push('-i', v.file); graph.push(`[${k}:a]aresample=48000,aformat=channel_layouts=stereo,adelay=${Math.round(v.at * 1000)}:all=1[v${i}]`) });
+    graph.push(`${voices.map((_, i) => `[v${i}]`).join('')}amix=inputs=${voices.length}:normalize=0,apad,atrim=0:${D},loudnorm=I=-16:TP=-2,aresample=48000,asplit[key][voice]`);
+    graph.push(`[bed]volume=.6[low]`, '[low][key]sidechaincompress=threshold=.015:ratio=10:attack=30:release=500[duck]', `[duck][voice]amix=inputs=2:normalize=0,${level}[a]`);
+  } else graph.push(`[bed]${m === false && template.sound?.cut === 'none' ? 'anull' : level}[a]`);
+  await run('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', listFile, ...inputs, '-filter_complex', graph.join(';'), '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-t', String(comp.duration), '-movflags', '+faststart', out]);
   return { frames: total, problems: [...problems], short: Object.values(frames).filter(f => f.short).map(f => `${path.basename(f.file)} runs out ${f.short}s early, its last frame is held`) };
 }
 /** 1280x720 thumbnail from the wide layout. */
