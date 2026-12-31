@@ -1,0 +1,17 @@
+{
+  "name": "Paper Stage",
+  "about": "pop-up book of cut paper; for things that happened to someone",
+  "fits": {
+    "quote": 1,
+    "talk": 0.9,
+    "compare": 0.6,
+    "picture": 0.5,
+    "numbers": 0.2,
+    "steps": 0.2,
+    "doc": 0.1
+  },
+  "sound": {
+    "mood": "calm",
+    "cut": "paper"
+  }
+}

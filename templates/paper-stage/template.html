@@ -1,0 +1,2665 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper Stage</title>
+<style>
+  @font-face {
+    font-family: 'GowunBatang';
+    src: url('fonts/GowunBatang-Regular.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: block;
+  }
+  @font-face {
+    font-family: 'GowunBatang';
+    src: url('fonts/GowunBatang-Bold.ttf') format('truetype');
+    font-weight: 700;
+    font-style: normal;
+    font-display: block;
+  }
+  @font-face {
+    font-family: 'GowunDodum';
+    src: url('fonts/GowunDodum-Regular.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: block;
+  }
+  @font-face {
+    font-family: 'Gaegu';
+    src: url('fonts/Gaegu-Bold.ttf') format('truetype');
+    font-weight: 700;
+    font-style: normal;
+    font-display: block;
+  }
+  @font-face {
+    font-family: 'IBMPlexSansKR';
+    src: url('fonts/IBMPlexSansKR-Regular.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: block;
+  }
+  @font-face {
+    font-family: 'IBMPlexSansKR';
+    src: url('fonts/IBMPlexSansKR-Bold.ttf') format('truetype');
+    font-weight: 700;
+    font-style: normal;
+    font-display: block;
+  }
+  @font-face {
+    font-family: 'SongMyung';
+    src: url('fonts/SongMyung-Regular.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: block;
+  }
+  @font-face {
+    font-family: 'NanumGothicCoding';
+    src: url('fonts/NanumGothicCoding-Regular.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: block;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #1B1410;
+    user-select: none;
+  }
+
+  #viewport {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  #stage {
+    position: absolute;
+    left: 0;
+    top: 0;
+    overflow: hidden;
+    pointer-events: none;
+    transform-origin: 0 0;
+    background: var(--desk-wood);
+    color: var(--ink);
+    font-family: var(--font-sans);
+  }
+
+  .layer-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .scene {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    display: none;
+    pointer-events: none;
+  }
+
+  /* Korean typography rules: never split inside a word */
+  .ko-text {
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    margin: 0;
+    padding: 0;
+  }
+
+  .fit-line {
+    display: table;
+    width: fit-content;
+    max-width: 100%;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
+  /* Paper plaque surfaces */
+  .paper-grain {
+    background-image: var(--grain-url);
+    background-repeat: repeat;
+  }
+
+  .cotton-sheet {
+    background-color: var(--cream-card);
+    background-image: var(--grain-url);
+    border: 2px solid rgba(94, 68, 45, 0.22);
+    box-shadow:
+      0 2px 0 #E6D8C3,
+      0 4px 0 rgba(78, 55, 35, 0.28);
+  }
+
+  .kraft-tag {
+    background-color: var(--kraft-paper);
+    background-image: var(--grain-url);
+    border: 2px solid rgba(84, 54, 28, 0.32);
+    box-shadow:
+      0 2px 0 var(--kraft-dark),
+      3px 6px 12px var(--shadow-soft);
+  }
+
+  .standee-card {
+    position: absolute;
+    background-color: var(--cream-card);
+    background-image: var(--grain-url);
+    padding: 10px 10px 14px 10px;
+    border: 2px solid rgba(84, 58, 36, 0.24);
+    box-shadow:
+      0 3px 0 #DFCDBA,
+      0 5px 0 rgba(62, 41, 24, 0.32);
+  }
+
+  .standee-card.is-draft {
+    background-color: #EFE4D2;
+    padding: 9px 9px 12px 9px;
+    border: 2px dashed rgba(102, 73, 46, 0.38);
+  }
+
+  .standee-card.is-hero {
+    background-color: #FFFDF8;
+    padding: 12px 12px 16px 12px;
+    border: 2.5px solid rgba(156, 72, 45, 0.42);
+    box-shadow:
+      0 4px 0 #E5D4BE,
+      0 7px 0 rgba(62, 41, 24, 0.35);
+  }
+
+  .standee-media-wrap {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #D9C9B2;
+    border: 1.5px solid rgba(58, 40, 24, 0.22);
+  }
+
+  .standee-media-wrap img,
+  .standee-media-wrap video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+</style>
+</head>
+<body>
+<div id="viewport">
+  <div id="stage">
+    <div id="book-base" class="layer-fill"></div>
+    <div id="sunbeam-layer" class="layer-fill"></div>
+    <div id="scenes-root" class="layer-fill"></div>
+    <div id="transition-layer" class="layer-fill"></div>
+    <div id="dust-layer" class="layer-fill"></div>
+  </div>
+</div>
+
+<script>
+/* Load data/<name>.js synchronously so window.VIDEO and window.STAGE are ready immediately */
+(function loadDataScriptSync() {
+  var params = new URLSearchParams(window.location.search);
+  var rawData = params.get('data') || 'story';
+  var safeData = rawData.replace(/[^a-zA-Z0-9_-]/g, '') || 'story';
+  window.__DATA_NAME__ = safeData;
+  if (!window.VIDEO) {
+    document.write('<script src="data/' + encodeURIComponent(safeData) + '.js"><\/script>');
+  }
+})();
+</script>
+
+<script>
+/* ==========================================================================
+   THEME — User-editable colors, typography, and motion parameters
+   ========================================================================== */
+const THEME = {
+  name: 'Paper Stage',
+  fps: 30,
+  seed: 20261231,
+  colors: {
+    deskWood: '#2C211B',
+    bookCover: '#5C3324',
+    bookCoverEdge: '#784532',
+    bookSpine: '#3F2016',
+    cottonPage: '#F4ECE0',
+    cottonPageShade: '#EADBC7',
+    creamCard: '#FBF6EE',
+    kraftPaper: '#D8B892',
+    kraftDark: '#B8936A',
+    sagePaper: '#DCE3D5',
+    sageDark: '#BAC5B0',
+    charcoalSlip: '#262320',
+    charcoalInk: '#F5EFE4',
+    ink: '#241C17',
+    inkMuted: '#5C4B3E',
+    terracotta: '#C84B31',
+    terracottaDark: '#9B341E',
+    amberVellum: 'rgba(232, 174, 68, 0.34)',
+    brass: '#C69C4E',
+    brassDark: '#876323',
+    maskingTape: 'rgba(235, 219, 189, 0.88)',
+    shadowDeep: 'rgba(34, 21, 12, 0.25)',
+    shadowSoft: 'rgba(34, 21, 12, 0.14)',
+    sunlight: 'rgba(255, 236, 196, 0.24)'
+  },
+  fonts: {
+    serif: "'GowunBatang', serif",
+    sans: "'IBMPlexSansKR', 'GowunDodum', sans-serif",
+    softSans: "'GowunDodum', 'IBMPlexSansKR', sans-serif",
+    hand: "'Gaegu', cursive",
+    numeral: "'SongMyung', 'GowunBatang', serif",
+    mono: "'NanumGothicCoding', monospace"
+  },
+  sizes: {
+    tall: {
+      heroLine: 62,
+      bodyLine: 56,
+      minBody: 52,
+      tag: 52,
+      docRow: 42,
+      minDoc: 40,
+      numeralBig: 148,
+      numeralMulti: 108
+    },
+    wide: {
+      heroLine: 56,
+      bodyLine: 50,
+      minBody: 40,
+      tag: 40,
+      docRow: 34,
+      minDoc: 30,
+      numeralBig: 142,
+      numeralMulti: 96
+    }
+  },
+  motion: {
+    inDuration: 0.24,      // Incoming pop-up unfold (s)
+    outDuration: 0.18,     // Outgoing fold before cut (s); total transition = 0.42s <= 0.5s
+    itemSettleEnd: 0.38,   // All text settled & stationary before 0.4s
+    hookOpenDuration: 1.25,// Opening theatrical pop-up sweep in first 1.5s
+    overshoot: 1.05,       // Subtle paper spring elasticity
+    lightDriftSpeed: 0.55  // Gentle desk lamp breathing speed (rad/s)
+  }
+};
+
+/* ==========================================================================
+   Pure math & easing helpers (fixed-seed deterministic engine)
+   ========================================================================== */
+function clamp(v, lo, hi) {
+  return v < lo ? lo : (v > hi ? hi : v);
+}
+
+function lerp(a, b, t) {
+  return a + (b - a) * t;
+}
+
+function easeOutCubic(t) {
+  const u = 1 - clamp(t, 0, 1);
+  return 1 - u * u * u;
+}
+
+function easeInCubic(t) {
+  const u = clamp(t, 0, 1);
+  return u * u * u;
+}
+
+function easeInOutCubic(t) {
+  const u = clamp(t, 0, 1);
+  return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+}
+
+function easeOutBack(t, s) {
+  const u = clamp(t, 0, 1) - 1;
+  const k = typeof s === 'number' ? s : THEME.motion.overshoot;
+  return 1 + u * u * ((k + 1) * u + k);
+}
+
+/* Fixed-seed Mulberry32 PRNG */
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function next() {
+    a |= 0;
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function escapeHtml(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function resolveMediaPath(src) {
+  if (!src) return '';
+  const s = String(src);
+  if (s.indexOf('/') !== -1 || s.indexOf('data:') === 0) return s;
+  return 'media/' + s;
+}
+
+function isVideoMedia(src) {
+  return /\.(mp4|webm|mov)(\?|$)/i.test(String(src || ''));
+}
+
+/* Estimate Korean + ASCII visual character width in em units */
+function measureEmLength(str) {
+  const s = String(str || '');
+  let total = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    total += (c <= 0x007F) ? 0.54 : 1.0;
+  }
+  return total;
+}
+
+/* Generate subtle cotton fiber texture once from fixed seed */
+function createPaperGrainDataUrl(seed) {
+  const size = 140;
+  const cv = document.createElement('canvas');
+  cv.width = size;
+  cv.height = size;
+  const ctx = cv.getContext('2d');
+  const img = ctx.createImageData(size, size);
+  const d = img.data;
+  const rng = mulberry32(seed);
+
+  for (let i = 0; i < size * size; i++) {
+    const n = rng();
+    const p = i * 4;
+    if (n < 0.16) {
+      d[p] = 92; d[p + 1] = 68; d[p + 2] = 44; d[p + 3] = Math.round(6 + rng() * 9);
+    } else if (n > 0.84) {
+      d[p] = 255; d[p + 1] = 252; d[p + 2] = 244; d[p + 3] = Math.round(8 + rng() * 11);
+    } else {
+      d[p + 3] = 0;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+
+  /* Tiny organic cotton fibers */
+  ctx.strokeStyle = 'rgba(110, 82, 54, 0.055)';
+  ctx.lineWidth = 1;
+  for (let f = 0; f < 26; f++) {
+    const x = rng() * size;
+    const y = rng() * size;
+    const len = 5 + rng() * 10;
+    const ang = rng() * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+    ctx.stroke();
+  }
+  return cv.toDataURL('image/png');
+}
+
+/* ==========================================================================
+   SVG Craft Props — Brads, Tape, Gussets, Clips, Ribbons, Scenic Cutouts
+   ========================================================================== */
+function svgBrad(size) {
+  const s = size || 20;
+  return (
+    '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" style="display:block;overflow:visible">' +
+      '<circle cx="13" cy="14.5" r="9" fill="rgba(34,21,12,0.25)"/>' +
+      '<circle cx="12" cy="12" r="9" fill="' + THEME.colors.brass + '" stroke="' + THEME.colors.brassDark + '" stroke-width="1.6"/>' +
+      '<circle cx="9.5" cy="9.2" r="3" fill="rgba(255,247,220,0.45)"/>' +
+      '<line x1="7.5" y1="13.5" x2="16.5" y2="10.5" stroke="' + THEME.colors.brassDark + '" stroke-width="1.8" stroke-linecap="round"/>' +
+    '</svg>'
+  );
+}
+
+function svgTape(w, h, angleDeg, tint) {
+  const bg = tint || THEME.colors.maskingTape;
+  return (
+    '<svg width="' + w + '" height="' + h + '" viewBox="0 0 120 34" preserveAspectRatio="none" ' +
+      'style="display:block;transform:rotate(' + (angleDeg || 0) + 'deg);filter:drop-shadow(0 2px 2px rgba(34,21,12,0.12))">' +
+      '<polygon points="4,2 117,1 114,8 119,15 113,22 118,31 3,32 7,24 2,17 8,9" fill="' + bg + '" stroke="rgba(145,118,82,0.26)" stroke-width="1"/>' +
+      '<line x1="12" y1="11" x2="106" y2="10" stroke="rgba(255,255,255,0.28)" stroke-width="1.2"/>' +
+    '</svg>'
+  );
+}
+
+function svgBulldogClip(w) {
+  const cw = w || 84;
+  const ch = Math.round(cw * 0.72);
+  return (
+    '<svg width="' + cw + '" height="' + ch + '" viewBox="0 0 100 72" style="display:block;overflow:visible">' +
+      '<ellipse cx="52" cy="64" rx="38" ry="6" fill="rgba(34,21,12,0.22)"/>' +
+      '<path d="M34,28 C34,8 66,8 66,28" fill="none" stroke="' + THEME.colors.brassDark + '" stroke-width="5.5" stroke-linecap="round"/>' +
+      '<circle cx="50" cy="15" r="4.5" fill="' + THEME.colors.cottonPage + '" stroke="' + THEME.colors.brassDark + '" stroke-width="3"/>' +
+      '<polygon points="16,28 84,28 90,60 10,60" rx="4" fill="' + THEME.colors.brass + '" stroke="' + THEME.colors.brassDark + '" stroke-width="2.4"/>' +
+      '<rect x="18" y="33" width="64" height="6" rx="2" fill="rgba(255,248,225,0.38)"/>' +
+      '<line x1="12" y1="54" x2="88" y2="54" stroke="' + THEME.colors.brassDark + '" stroke-width="2"/>' +
+    '</svg>'
+  );
+}
+
+function svgGussetFoot(w, h) {
+  const gw = w || 140;
+  const gh = h || 26;
+  return (
+    '<svg width="' + gw + '" height="' + gh + '" viewBox="0 0 140 26" preserveAspectRatio="none" style="display:block;overflow:visible">' +
+      '<polygon points="16,0 124,0 138,24 2,24" fill="' + THEME.colors.kraftPaper + '" stroke="rgba(88,58,32,0.35)" stroke-width="1.4"/>' +
+      '<line x1="18" y1="3" x2="122" y2="3" stroke="rgba(70,45,22,0.35)" stroke-width="1.4" stroke-dasharray="5,4"/>' +
+      '<polygon points="2,24 138,24 134,26 6,26" fill="rgba(34,21,12,0.24)"/>' +
+    '</svg>'
+  );
+}
+
+function svgPaperBridgeArrow(w, h, flipY) {
+  const bw = w || 74;
+  const bh = h || 44;
+  const sy = flipY ? -1 : 1;
+  return (
+    '<svg width="' + bw + '" height="' + bh + '" viewBox="0 0 80 48" style="display:block;overflow:visible;transform:scaleY(' + sy + ')">' +
+      '<path d="M6,34 Q38,8 66,24" fill="none" stroke="rgba(34,21,12,0.18)" stroke-width="6" stroke-linecap="round" transform="translate(2,5)"/>' +
+      '<path d="M6,34 Q38,8 66,24" fill="none" stroke="' + THEME.colors.terracotta + '" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="8,5"/>' +
+      '<polygon points="74,27 57,15 61,33" fill="' + THEME.colors.terracotta + '" stroke="' + THEME.colors.terracottaDark + '" stroke-width="1.2"/>' +
+    '</svg>'
+  );
+}
+
+/* ==========================================================================
+   Book Architecture — Open Handmade Pop-Up Book Base
+   ========================================================================== */
+function buildBookBaseHTML(isTall, W, H) {
+  const c = THEME.colors;
+  if (isTall) {
+    /* Vertical left-bound artist pop-up folio filling 1080x1920 edge-to-edge */
+    let stitches = '';
+    for (let y = 70; y < H - 50; y += 84) {
+      stitches += '<rect x="19" y="' + y + '" width="7" height="36" rx="3" fill="' + c.terracotta + '"/>';
+      stitches += '<circle cx="22.5" cy="' + (y + 2) + '" r="2.5" fill="#2A140D"/>';
+      stitches += '<circle cx="22.5" cy="' + (y + 34) + '" r="2.5" fill="#2A140D"/>';
+    }
+    return (
+      '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="display:block">' +
+        '<defs>' +
+          '<linearGradient id="spineShadeTall" x1="0" y1="0" x2="1" y2="0">' +
+            '<stop offset="0%" stop-color="rgba(38,20,10,0.34)"/>' +
+            '<stop offset="35%" stop-color="rgba(58,34,18,0.11)"/>' +
+            '<stop offset="100%" stop-color="rgba(58,34,18,0)"/>' +
+          '</linearGradient>' +
+          '<linearGradient id="creaseTall" x1="0" y1="0" x2="0" y2="1">' +
+            '<stop offset="0%" stop-color="rgba(64,42,24,0)"/>' +
+            '<stop offset="48%" stop-color="rgba(64,42,24,0.10)"/>' +
+            '<stop offset="51%" stop-color="rgba(255,252,244,0.55)"/>' +
+            '<stop offset="100%" stop-color="rgba(64,42,24,0)"/>' +
+          '</linearGradient>' +
+        '</defs>' +
+        /* Russet linen cover border */
+        '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="' + c.bookCover + '"/>' +
+        /* Fanned page stack edges on right & bottom */
+        '<rect x="34" y="18" width="1038" height="1890" rx="6" fill="#D5C3AA"/>' +
+        '<rect x="34" y="14" width="1030" height="1882" rx="6" fill="#E2D2BC"/>' +
+        '<rect x="34" y="10" width="1022" height="1874" rx="5" fill="#ECE0CE"/>' +
+        /* Main open 350g cotton page */
+        '<rect x="34" y="8" width="1014" height="1866" rx="4" fill="' + c.cottonPage + '"/>' +
+        /* Right page stack ruled lines */
+        '<line x1="1053" y1="14" x2="1053" y2="1882" stroke="rgba(90,62,38,0.28)" stroke-width="1.5"/>' +
+        '<line x1="1061" y1="18" x2="1061" y2="1890" stroke="rgba(90,62,38,0.25)" stroke-width="1.5"/>' +
+        '<line x1="1068" y1="22" x2="1068" y2="1896" stroke="rgba(90,62,38,0.22)" stroke-width="1.5"/>' +
+        /* Bottom page stack ruled lines */
+        '<line x1="38" y1="1880" x2="1054" y2="1880" stroke="rgba(90,62,38,0.26)" stroke-width="1.5"/>' +
+        '<line x1="42" y1="1888" x2="1062" y2="1888" stroke="rgba(90,62,38,0.24)" stroke-width="1.5"/>' +
+        '<line x1="46" y1="1896" x2="1070" y2="1896" stroke="rgba(90,62,38,0.20)" stroke-width="1.5"/>' +
+        /* Left stitched cloth spine */
+        '<rect x="0" y="0" width="42" height="' + H + '" fill="' + c.bookSpine + '"/>' +
+        '<rect x="36" y="0" width="8" height="' + H + '" fill="#2A140D" opacity="0.5"/>' +
+        '<rect x="42" y="8" width="66" height="1866" fill="url(#spineShadeTall)"/>' +
+        stitches +
+        /* Pop-up valley crease across middle-lower stage */
+        '<rect x="42" y="990" width="1006" height="44" fill="url(#creaseTall)"/>' +
+        /* Top subtle decorative stitched border & corner bookmark */
+        '<polygon points="940,8 992,8 992,126 966,104 940,126" fill="' + c.terracotta + '" opacity="0.9"/>' +
+        '<polygon points="946,8 998,8 998,132 972,110 946,132" fill="rgba(34,21,12,0.14)" transform="translate(3,4)"/>' +
+        /* Ambient bottom scenic paper hills filling Shorts bottom 340px */
+        '<path d="M42,1690 Q280,1615 540,1675 T1048,1640 L1048,1874 L42,1874 Z" fill="' + c.sagePaper + '" opacity="0.78"/>' +
+        '<path d="M42,1690 Q280,1615 540,1675 T1048,1640" fill="none" stroke="rgba(82,96,74,0.28)" stroke-width="2"/>' +
+        '<path d="M42,1765 Q360,1705 710,1758 T1048,1735 L1048,1874 L42,1874 Z" fill="' + c.cottonPageShade + '" opacity="0.92"/>' +
+        '<path d="M42,1765 Q360,1705 710,1758 T1048,1735" fill="none" stroke="rgba(104,76,48,0.24)" stroke-width="2"/>' +
+      '</svg>'
+    );
+  }
+
+  /* Wide 1920x1080 open double-page pop-up spread on walnut desk */
+  const spineX = 860;
+  let stitches = '';
+  for (let y = 96; y < H - 90; y += 110) {
+    stitches += '<line x1="' + spineX + '" y1="' + y + '" x2="' + spineX + '" y2="' + (y + 46) + '" stroke="' + c.terracotta + '" stroke-width="3.5" stroke-linecap="round"/>';
+  }
+  return (
+    '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="display:block">' +
+      '<defs>' +
+        '<linearGradient id="gutterWide" x1="0" y1="0" x2="1" y2="0">' +
+          '<stop offset="0%" stop-color="rgba(58,36,20,0)"/>' +
+          '<stop offset="42%" stop-color="rgba(58,36,20,0.13)"/>' +
+          '<stop offset="50%" stop-color="rgba(36,20,10,0.26)"/>' +
+          '<stop offset="58%" stop-color="rgba(58,36,20,0.11)"/>' +
+          '<stop offset="100%" stop-color="rgba(58,36,20,0)"/>' +
+        '</linearGradient>' +
+      '</defs>' +
+      /* Walnut desk background with subtle wood planks */
+      '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="' + c.deskWood + '"/>' +
+      '<line x1="0" y1="260" x2="' + W + '" y2="260" stroke="rgba(0,0,0,0.18)" stroke-width="2"/>' +
+      '<line x1="0" y1="790" x2="' + W + '" y2="790" stroke="rgba(0,0,0,0.18)" stroke-width="2"/>' +
+      /* Book drop shadow on desk */
+      '<rect x="26" y="28" width="1874" height="1038" rx="14" fill="rgba(10,5,2,0.48)"/>' +
+      /* Russet cloth book cover */
+      '<rect x="18" y="18" width="1884" height="1044" rx="12" fill="' + c.bookCover + '" stroke="' + c.bookCoverEdge + '" stroke-width="2"/>' +
+      /* Stacked paper edges left & right */
+      '<rect x="34" y="34" width="1852" height="1012" rx="6" fill="#D4C1A7"/>' +
+      '<rect x="44" y="32" width="1832" height="1008" rx="5" fill="#E3D4BE"/>' +
+      '<rect x="54" y="30" width="1812" height="1004" rx="4" fill="' + c.cottonPage + '"/>' +
+      /* Left & right page edge lines */
+      '<line x1="40" y1="38" x2="40" y2="1042" stroke="rgba(85,58,34,0.32)" stroke-width="1.4"/>' +
+      '<line x1="48" y1="36" x2="48" y2="1040" stroke="rgba(85,58,34,0.28)" stroke-width="1.4"/>' +
+      '<line x1="1872" y1="36" x2="1872" y2="1040" stroke="rgba(85,58,34,0.28)" stroke-width="1.4"/>' +
+      '<line x1="1880" y1="38" x2="1880" y2="1042" stroke="rgba(85,58,34,0.32)" stroke-width="1.4"/>' +
+      /* Ambient low paper hills at bottom of spread */
+      '<path d="M54,955 Q420,910 860,962 Q1320,902 1866,948 L1866,1034 L54,1034 Z" fill="' + c.sagePaper + '" opacity="0.65"/>' +
+      '<path d="M54,988 Q490,948 860,986 Q1380,945 1866,982 L1866,1034 L54,1034 Z" fill="' + c.cottonPageShade + '" opacity="0.88"/>' +
+      /* Center bookbinding gutter shadow & stitches */
+      '<rect x="' + (spineX - 56) + '" y="30" width="112" height="1004" fill="url(#gutterWide)"/>' +
+      '<line x1="' + spineX + '" y1="30" x2="' + spineX + '" y2="1034" stroke="rgba(52,30,16,0.32)" stroke-width="2"/>' +
+      stitches +
+    '</svg>'
+  );
+}
+
+/* ==========================================================================
+   Reusable Pop-up Subcomponents (Header Plaque, Standee, No-Image Dioramas)
+   ========================================================================== */
+function pickHeadlineSize(lines, isTall, isHero) {
+  const sz = isTall ? THEME.sizes.tall : THEME.sizes.wide;
+  const arr = Array.isArray(lines) ? lines : [];
+  let maxEm = 0;
+  for (let i = 0; i < arr.length; i++) {
+    const em = measureEmLength(arr[i]);
+    if (em > maxEm) maxEm = em;
+  }
+  let target = isHero ? sz.heroLine : sz.bodyLine;
+  if (arr.length >= 3 || maxEm > 13.5) {
+    target = Math.max(sz.minBody, target - 6);
+  }
+  if (arr.length >= 4 || maxEm > 16.5) {
+    target = sz.minBody;
+  }
+  return Math.max(sz.minBody, target);
+}
+
+/* Stamped kraft index label + cotton story plaque */
+function buildHeaderBlock(scene, opts) {
+  const isTall = opts.isTall;
+  const x = opts.x;
+  const y = opts.y;
+  const w = opts.w;
+  const isHero = !!opts.isHero;
+  const inlineLines = !!opts.inlineLines;
+  const sz = isTall ? THEME.sizes.tall : THEME.sizes.wide;
+  const fontSize = opts.fontSize || pickHeadlineSize(scene.lines, isTall, isHero);
+  const tagSize = sz.tag;
+  const lines = Array.isArray(scene.lines) ? scene.lines : [];
+
+  let curY = y;
+  let html = '';
+
+  if (scene.label) {
+    const tabPad = isTall ? '8px 22px 10px 22px' : '6px 18px 8px 18px';
+    html += (
+      '<div class="header-tag-wrap" style="position:absolute;left:' + x + 'px;top:' + curY + 'px;">' +
+        /* Slightly tilted kraft backing tab */
+        '<div class="kraft-tag" style="position:absolute;inset:0;transform:rotate(-1.4deg);border-radius:3px 10px 10px 3px;"></div>' +
+        '<div style="position:absolute;left:-8px;top:50%;margin-top:-9px;">' + svgBrad(18) + '</div>' +
+        '<div style="position:relative;padding:' + tabPad + ';padding-left:24px;">' +
+          '<div class="ko-text fit-line" data-stage-text="1" style="font-family:' + THEME.fonts.sans + ';font-weight:700;font-size:' + tagSize + 'px;line-height:1.18;color:' + THEME.colors.ink + ';letter-spacing:-0.01em;">' +
+            escapeHtml(scene.label) +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+    curY += Math.round(tagSize * 1.18 + (isTall ? 30 : 24));
+  }
+
+  if (lines.length > 0) {
+    const padV = isTall ? 24 : 20;
+    const padH = isTall ? 30 : 26;
+    let linesInner = '';
+    if (inlineLines) {
+      linesInner += '<div style="display:flex;flex-wrap:wrap;gap:14px 26px;align-items:baseline;">';
+      for (let i = 0; i < lines.length; i++) {
+        linesInner += (
+          '<div class="ko-text fit-line" data-stage-text="1" style="font-family:' + THEME.fonts.serif + ';font-weight:700;font-size:' + fontSize + 'px;line-height:1.28;color:' + THEME.colors.ink + ';letter-spacing:-0.015em;">' +
+            escapeHtml(lines[i]) +
+          '</div>'
+        );
+      }
+      linesInner += '</div>';
+    } else {
+      for (let i = 0; i < lines.length; i++) {
+        const mb = (i < lines.length - 1) ? (isTall ? 12 : 10) : 0;
+        linesInner += (
+          '<div class="ko-text fit-line" data-stage-text="1" style="font-family:' + THEME.fonts.serif + ';font-weight:700;font-size:' + fontSize + 'px;line-height:1.28;color:' + THEME.colors.ink + ';letter-spacing:-0.015em;margin-bottom:' + mb + 'px;">' +
+            escapeHtml(lines[i]) +
+          '</div>'
+        );
+      }
+    }
+
+    const backingTilt = (opts.tilt != null) ? opts.tilt : -0.9;
+    html += (
+      '<div class="header-plaque-wrap" style="position:absolute;left:' + x + 'px;top:' + curY + 'px;width:' + w + 'px;">' +
+        /* Cast shadow on book page */
+        '<div class="pop-shadow" style="position:absolute;inset:0;background:' + THEME.colors.shadowDeep + ';border-radius:4px;transform:translate(10px, 14px) rotate(' + backingTilt + 'deg);"></div>' +
+        /* Thick cotton paper plaque tilted gently while text stays axis-clean */
+        '<div class="cotton-sheet" style="position:absolute;inset:0;border-radius:3px;transform:rotate(' + backingTilt + 'deg);"></div>' +
+        /* Top masking tape & corner brass pin */
+        '<div style="position:absolute;left:28px;top:-13px;">' + svgTape(isTall ? 116 : 98, 26, -3) + '</div>' +
+        '<div style="position:absolute;right:16px;top:14px;">' + svgBrad(20) + '</div>' +
+        /* Stitched corner thread accent */
+        '<svg width="36" height="22" viewBox="0 0 36 22" style="position:absolute;left:10px;bottom:8px;">' +
+          '<line x1="4" y1="16" x2="28" y2="16" stroke="' + THEME.colors.terracotta + '" stroke-width="3" stroke-linecap="round" stroke-dasharray="6,5"/>' +
+        '</svg>' +
+        '<div style="position:relative;padding:' + padV + 'px ' + padH + 'px;">' +
+          linesInner +
+        '</div>' +
+      '</div>'
+    );
+
+    const innerTextW = Math.max(120, w - padH * 2);
+    let totalVisualRows = 0;
+    for (let i = 0; i < lines.length; i++) {
+      const estW = measureEmLength(lines[i]) * fontSize * 1.06;
+      totalVisualRows += Math.max(1, Math.ceil(estW / innerTextW));
+    }
+    const estLinesH = inlineLines
+      ? Math.round(Math.max(1, Math.ceil((totalVisualRows * 0.55))) * (fontSize * 1.32) + padV * 2)
+      : Math.round(totalVisualRows * (fontSize * 1.28) + Math.max(0, lines.length - 1) * (isTall ? 12 : 10) + padV * 2);
+    curY += estLinesH;
+  }
+
+  return { html: html, bottomY: curY };
+}
+
+/* Die-cut upright game screen standee with folded gusset foot & cast shadow */
+function buildStandeeHTML(mediaSrc, opts) {
+  const x = opts.x;
+  const y = opts.y;
+  const w = opts.w;
+  const h = opts.h;
+  const tilt = opts.tilt || 0;
+  const variant = opts.variant || 'normal'; // 'draft' | 'normal' | 'hero'
+  const cls = variant === 'draft' ? 'standee-card is-draft' : (variant === 'hero' ? 'standee-card is-hero' : 'standee-card');
+  const resolved = resolveMediaPath(mediaSrc);
+
+  let mediaEl = '';
+  if (!resolved) {
+    /* Fallback handmade paper sketch card if an item ever omits image */
+    mediaEl = (
+      '<div style="width:100%;height:100%;background:' + THEME.colors.kraftPaper + ';display:flex;align-items:center;justify-content:center;">' +
+        '<svg width="68%" height="68%" viewBox="0 0 120 160">' +
+          '<rect x="12" y="14" width="96" height="132" fill="' + THEME.colors.creamCard + '" stroke="rgba(78,52,28,0.35)" stroke-width="2.5"/>' +
+          '<circle cx="60" cy="62" r="20" fill="' + THEME.colors.sagePaper + '" stroke="rgba(78,52,28,0.3)" stroke-width="2"/>' +
+          '<path d="M22,126 L48,96 L72,114 L96,86 L98,134 L22,134 Z" fill="' + THEME.colors.kraftDark + '" opacity="0.55"/>' +
+        '</svg>' +
+      '</div>'
+    );
+  } else if (isVideoMedia(resolved)) {
+    mediaEl = '<video src="' + escapeHtml(resolved) + '" muted playsinline preload="auto"></video>';
+  } else {
+    mediaEl = '<img src="' + escapeHtml(resolved) + '" alt="" decoding="sync">';
+  }
+
+  let fastener = '';
+  if (variant === 'draft') {
+    fastener = (
+      '<div style="position:absolute;left:-14px;top:-10px;">' + svgTape(78, 24, -22) + '</div>' +
+      '<div style="position:absolute;right:-14px;top:-10px;">' + svgTape(78, 24, 20) + '</div>'
+    );
+  } else if (variant === 'hero') {
+    fastener = (
+      /* Terracotta ribbon bookmark seal at top-right */
+      '<svg width="46" height="62" viewBox="0 0 46 62" style="position:absolute;right:14px;top:-12px;overflow:visible">' +
+        '<polygon points="6,0 40,0 40,56 23,43 6,56" fill="rgba(34,21,12,0.22)" transform="translate(3,4)"/>' +
+        '<polygon points="6,0 40,0 40,56 23,43 6,56" fill="' + THEME.colors.terracotta + '" stroke="' + THEME.colors.terracottaDark + '" stroke-width="1.5"/>' +
+      '</svg>' +
+      '<div style="position:absolute;left:12px;top:10px;">' + svgBrad(20) + '</div>'
+    );
+  } else {
+    fastener = (
+      '<div style="position:absolute;left:50%;margin-left:-46px;top:-12px;">' + svgTape(92, 24, -2) + '</div>'
+    );
+  }
+
+  const gussetW = Math.min(Math.round(w * 0.62), 220);
+  return (
+    '<div class="standee-unit ' + (opts.extraClass || '') + '" data-base-tilt="' + tilt + '" ' +
+      'style="position:absolute;left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px;transform-origin:50% 100%;transform:rotate(' + tilt + 'deg);">' +
+      /* Cast pop-up shadow onto book page */
+      '<div class="standee-shadow" style="position:absolute;left:12px;top:16px;width:100%;height:100%;background:' + THEME.colors.shadowDeep + ';border-radius:4px;transform:skewX(-5deg);"></div>' +
+      /* Folded paper gusset foot glued to page */
+      '<div style="position:absolute;left:' + Math.round((w - gussetW) / 2) + 'px;bottom:-20px;">' +
+        svgGussetFoot(gussetW, 24) +
+      '</div>' +
+      /* Upright die-cut card mat */
+      '<div class="' + cls + '" style="position:relative;width:100%;height:100%;border-radius:3px;">' +
+        '<div class="standee-media-wrap">' + mediaEl + '</div>' +
+        fastener +
+      '</div>' +
+    '</div>'
+  );
+}
+
+/* Rich 3D Pop-up Manuscript Inspection Diorama (for image-less hook scenes) */
+function buildManuscriptDioramaSVG(w, h) {
+  const c = THEME.colors;
+  return (
+    '<svg width="' + w + '" height="' + h + '" viewBox="0 0 800 760" style="display:block;overflow:visible">' +
+      /* Ground cast shadow */
+      '<ellipse cx="405" cy="675" rx="330" ry="44" fill="rgba(34,21,12,0.18)"/>' +
+      /* Back kraft folder standee */
+      '<g transform="translate(115, 110) rotate(-7)">' +
+        '<polygon points="0,30 130,30 150,0 290,0 305,30 470,30 470,520 0,520" fill="' + c.kraftPaper + '" stroke="rgba(82,52,26,0.38)" stroke-width="3"/>' +
+        '<rect x="26" y="64" width="418" height="426" fill="#EFE3CE" stroke="rgba(82,52,26,0.22)" stroke-width="2"/>' +
+      '</g>' +
+      /* Mid tilted manuscript sheet with ruled lines */
+      '<g transform="translate(215, 86) rotate(4.5)">' +
+        '<rect x="10" y="14" width="450" height="545" fill="rgba(34,21,12,0.18)" rx="3"/>' +
+        '<rect x="0" y="0" width="450" height="545" fill="#F8F1E3" stroke="rgba(84,58,34,0.3)" stroke-width="2.5" rx="3"/>' +
+        '<line x1="58" y1="24" x2="58" y2="520" stroke="rgba(200,75,49,0.35)" stroke-width="2"/>' +
+        '<line x1="82" y1="88" x2="392" y2="88" stroke="rgba(76,58,42,0.32)" stroke-width="8" stroke-linecap="round"/>' +
+        '<line x1="82" y1="142" x2="412" y2="142" stroke="rgba(76,58,42,0.26)" stroke-width="7" stroke-linecap="round"/>' +
+        '<line x1="82" y1="196" x2="365" y2="196" stroke="rgba(76,58,42,0.26)" stroke-width="7" stroke-linecap="round"/>' +
+        '<line x1="82" y1="250" x2="404" y2="250" stroke="rgba(76,58,42,0.26)" stroke-width="7" stroke-linecap="round"/>' +
+        '<line x1="82" y1="304" x2="348" y2="304" stroke="rgba(76,58,42,0.26)" stroke-width="7" stroke-linecap="round"/>' +
+        '<line x1="82" y1="358" x2="398" y2="358" stroke="rgba(76,58,42,0.26)" stroke-width="7" stroke-linecap="round"/>' +
+        '<line x1="82" y1="412" x2="310" y2="412" stroke="rgba(76,58,42,0.26)" stroke-width="7" stroke-linecap="round"/>' +
+      '</g>' +
+      /* Front hero cotton proof sheet with red pencil proofread circles (pure shapes, zero invented text) */
+      '<g class="diorama-front-sheet" transform="translate(175, 118) rotate(-1.6)">' +
+        '<rect x="14" y="18" width="460" height="540" fill="rgba(34,21,12,0.22)" rx="3"/>' +
+        '<rect x="0" y="0" width="460" height="540" fill="' + c.creamCard + '" stroke="rgba(84,58,34,0.34)" stroke-width="2.5" rx="3"/>' +
+        '<line x1="62" y1="22" x2="62" y2="518" stroke="rgba(200,75,49,0.42)" stroke-width="2.2"/>' +
+        /* Printed ink bar abstractions */
+        '<line x1="88" y1="82" x2="346" y2="82" stroke="#3C2F26" stroke-width="10" stroke-linecap="round"/>' +
+        '<line x1="88" y1="142" x2="410" y2="142" stroke="#6E5B4B" stroke-width="8" stroke-linecap="round"/>' +
+        '<line x1="88" y1="196" x2="388" y2="196" stroke="#6E5B4B" stroke-width="8" stroke-linecap="round"/>' +
+        '<line x1="88" y1="250" x2="416" y2="250" stroke="#6E5B4B" stroke-width="8" stroke-linecap="round"/>' +
+        '<line x1="88" y1="304" x2="362" y2="304" stroke="#6E5B4B" stroke-width="8" stroke-linecap="round"/>' +
+        '<line x1="88" y1="358" x2="404" y2="358" stroke="#6E5B4B" stroke-width="8" stroke-linecap="round"/>' +
+        '<line x1="88" y1="412" x2="376" y2="412" stroke="#6E5B4B" stroke-width="8" stroke-linecap="round"/>' +
+        '<line x1="88" y1="466" x2="295" y2="466" stroke="#6E5B4B" stroke-width="8" stroke-linecap="round"/>' +
+        /* Red pencil proofreading circles & check strokes */
+        '<ellipse cx="295" cy="142" rx="68" ry="19" fill="rgba(200,75,49,0.10)" stroke="' + c.terracotta + '" stroke-width="4" transform="rotate(-2 295 142)"/>' +
+        '<line x1="130" y1="252" x2="310" y2="248" stroke="' + c.terracotta + '" stroke-width="4.5" stroke-linecap="round"/>' +
+        '<ellipse cx="236" cy="358" rx="82" ry="20" fill="rgba(200,75,49,0.10)" stroke="' + c.terracotta + '" stroke-width="4" transform="rotate(1.5 236 358)"/>' +
+        '<path d="M332,408 L348,424 L382,388" fill="none" stroke="' + c.terracotta + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '</g>' +
+      /* Popping terracotta bookmark flags along right edge */
+      '<g class="diorama-flags">' +
+        '<polygon points="618,195 724,182 706,208 726,232 618,236" fill="' + c.terracotta + '" stroke="' + c.terracottaDark + '" stroke-width="1.5"/>' +
+        '<polygon points="622,285 742,276 724,300 742,324 622,324" fill="#D96B43" stroke="' + c.terracottaDark + '" stroke-width="1.5"/>' +
+        '<polygon points="618,376 718,370 702,394 718,416 618,416" fill="' + c.terracotta + '" stroke="' + c.terracottaDark + '" stroke-width="1.5"/>' +
+        '<polygon points="614,464 732,462 715,485 732,506 614,504" fill="' + c.brass + '" stroke="' + c.brassDark + '" stroke-width="1.5"/>' +
+      '</g>' +
+      /* Pop-up brass magnifying loupe standee */
+      '<g class="diorama-loupe" transform="translate(472, 330) rotate(12)">' +
+        '<circle cx="96" cy="104" r="82" fill="rgba(34,21,12,0.22)"/>' +
+        '<rect x="82" y="168" width="24" height="128" rx="9" fill="' + c.bookCover + '" stroke="#2E160E" stroke-width="3"/>' +
+        '<rect x="80" y="164" width="28" height="18" rx="3" fill="' + c.brass + '" stroke="' + c.brassDark + '" stroke-width="2"/>' +
+        '<circle cx="94" cy="94" r="80" fill="rgba(255,248,225,0.34)" stroke="' + c.brass + '" stroke-width="14"/>' +
+        '<circle cx="94" cy="94" r="87" fill="none" stroke="' + c.brassDark + '" stroke-width="2.5"/>' +
+        '<path d="M48,58 A56,56 0 0,1 118,42" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="6" stroke-linecap="round"/>' +
+      '</g>' +
+      /* Folded paper gusset feet at bottom */
+      '<polygon points="180,654 615,654 635,684 160,684" fill="' + c.kraftPaper + '" stroke="rgba(82,52,26,0.36)" stroke-width="2"/>' +
+      '<line x1="184" y1="660" x2="610" y2="660" stroke="rgba(70,45,22,0.35)" stroke-width="2" stroke-dasharray="7,5"/>' +
+    '</svg>'
+  );
+}
+
+/* Storyteller's Night Studio Desk Pop-up Diorama (for image-less say scenes) */
+function buildDeskDioramaSVG(w, h, variantIdx) {
+  const c = THEME.colors;
+  const flip = (variantIdx % 2 === 1);
+  const innerTransform = flip ? 'translate(820,0) scale(-1,1)' : '';
+  return (
+    '<svg width="' + w + '" height="' + h + '" viewBox="0 0 820 720" style="display:block;overflow:visible">' +
+      '<g transform="' + innerTransform + '">' +
+        /* Warm lamp light cone cut from translucent amber vellum paper */
+        '<polygon class="lamp-cone" points="256,178 760,360 720,625 140,625" fill="rgba(244,196,98,0.22)"/>' +
+        '<polygon points="256,178 650,420 530,625 185,625" fill="rgba(255,232,168,0.20)"/>' +
+        /* Pop-up desk floor plinth */
+        '<polygon points="64,615 756,615 786,658 34,658" fill="' + c.kraftPaper + '" stroke="rgba(82,52,26,0.38)" stroke-width="2.2"/>' +
+        '<line x1="72" y1="622" x2="748" y2="622" stroke="rgba(82,52,26,0.32)" stroke-width="2" stroke-dasharray="8,5"/>' +
+        /* Articulated paper architect desk lamp */
+        '<g class="desk-lamp">' +
+          '<ellipse cx="164" cy="616" rx="78" ry="16" fill="' + c.bookCover + '" stroke="#2E160E" stroke-width="2.5"/>' +
+          '<rect x="136" y="592" width="56" height="24" rx="5" fill="' + c.terracotta + '" stroke="' + c.terracottaDark + '" stroke-width="2"/>' +
+          /* Lower & upper articulated arms */
+          '<line x1="158" y1="594" x2="104" y2="352" stroke="#3F2A1D" stroke-width="14" stroke-linecap="round"/>' +
+          '<line x1="158" y1="594" x2="104" y2="352" stroke="' + c.kraftDark + '" stroke-width="8" stroke-linecap="round"/>' +
+          '<line x1="104" y1="352" x2="226" y2="164" stroke="#3F2A1D" stroke-width="13" stroke-linecap="round"/>' +
+          '<line x1="104" y1="352" x2="226" y2="164" stroke="' + c.kraftDark + '" stroke-width="7" stroke-linecap="round"/>' +
+          '<circle cx="104" cy="352" r="14" fill="' + c.brass + '" stroke="' + c.brassDark + '" stroke-width="2.5"/>' +
+          '<circle cx="226" cy="164" r="12" fill="' + c.brass + '" stroke="' + c.brassDark + '" stroke-width="2.5"/>' +
+          /* Paper lamp shade & glowing bulb */
+          '<g transform="translate(226, 164) rotate(28)">' +
+            '<circle cx="38" cy="42" r="24" fill="#FFE394"/>' +
+            '<polygon points="-18,-10 34,-10 78,46 -32,46" fill="' + c.terracotta + '" stroke="' + c.terracottaDark + '" stroke-width="2.5"/>' +
+            '<line x1="-26" y1="38" x2="72" y2="38" stroke="rgba(255,238,200,0.55)" stroke-width="3"/>' +
+          '</g>' +
+        '</g>' +
+        /* Open pop-up sketchbook & stacked paper notes on the desk */
+        '<g transform="translate(310, 448)">' +
+          '<polygon points="16,162 186,136 346,162 186,174" fill="rgba(34,21,12,0.22)"/>' +
+          '<polygon points="10,154 182,124 182,22 24,48" fill="' + c.creamCard + '" stroke="rgba(82,56,34,0.34)" stroke-width="2.4"/>' +
+          '<polygon points="182,124 348,154 334,48 182,22" fill="#F3E8D6" stroke="rgba(82,56,34,0.34)" stroke-width="2.4"/>' +
+          '<line x1="182" y1="22" x2="182" y2="126" stroke="rgba(82,56,34,0.36)" stroke-width="2.4"/>' +
+          '<line x1="48" y1="72" x2="152" y2="56" stroke="rgba(74,54,36,0.28)" stroke-width="5" stroke-linecap="round"/>' +
+          '<line x1="48" y1="98" x2="144" y2="84" stroke="rgba(74,54,36,0.24)" stroke-width="5" stroke-linecap="round"/>' +
+          '<rect x="212" y="54" width="94" height="62" transform="rotate(7 259 85)" fill="' + c.sagePaper + '" stroke="rgba(74,88,68,0.38)" stroke-width="2"/>' +
+        '</g>' +
+        /* Paper pencil cup & origami bird standee */
+        '<g transform="translate(646, 434)">' +
+          '<line x1="28" y1="88" x2="12" y2="12" stroke="' + c.terracotta + '" stroke-width="9" stroke-linecap="round"/>' +
+          '<polygon points="7,6 16,6 11,-8" fill="#F3D9B1"/>' +
+          '<line x1="48" y1="88" x2="64" y2="20" stroke="' + c.brass + '" stroke-width="8" stroke-linecap="round"/>' +
+          '<polygon points="12,82 68,82 62,180 18,180" fill="' + c.bookCover + '" stroke="#2E160E" stroke-width="2.4"/>' +
+          '<rect x="14" y="96" width="52" height="10" fill="' + c.kraftPaper + '"/>' +
+        '</g>' +
+        /* Folded paper airplane / origami bird resting forward */
+        '<g class="origami-prop" transform="translate(226, 548) rotate(-6)">' +
+          '<polygon points="6,46 118,18 66,64" fill="rgba(34,21,12,0.18)" transform="translate(6,8)"/>' +
+          '<polygon points="0,42 118,12 56,56" fill="' + c.creamCard + '" stroke="rgba(82,56,34,0.34)" stroke-width="2"/>' +
+          '<polygon points="56,56 118,12 76,68" fill="#E5D5BE" stroke="rgba(82,56,34,0.34)" stroke-width="2"/>' +
+        '</g>' +
+      '</g>' +
+    '</svg>'
+  );
+}
+
+/* 3D Accordion-Pleated Paper Pillar SVG (for numbers scenes) */
+function buildAccordionPillarSVG(w, h, pleatCount, isAccent) {
+  const pleats = Math.max(3, Math.min(14, pleatCount || 6));
+  const stepH = h / pleats;
+  const frontLight = isAccent ? '#FBF4E8' : THEME.colors.kraftPaper;
+  const frontShade = isAccent ? '#E7D6BE' : THEME.colors.kraftDark;
+  const sideLight = isAccent ? '#DFCBB0' : '#A9835A';
+  const sideShade = isAccent ? '#C9B193' : '#8F6C46';
+  const splitX = Math.round(w * 0.68);
+  const zig = Math.min(16, Math.round(w * 0.06));
+
+  let polys = '';
+  for (let i = 0; i < pleats; i++) {
+    const y0 = Math.round(i * stepH);
+    const y1 = Math.round((i + 1) * stepH);
+    const even = (i % 2 === 0);
+    const xL0 = even ? zig : 0;
+    const xL1 = even ? 0 : zig;
+    const xM0 = splitX + (even ? zig : 0);
+    const xM1 = splitX + (even ? 0 : zig);
+    const xR0 = w - (even ? 0 : zig);
+    const xR1 = w - (even ? zig : 0);
+
+    polys += '<polygon points="' + xL0 + ',' + y0 + ' ' + xM0 + ',' + y0 + ' ' + xM1 + ',' + y1 + ' ' + xL1 + ',' + y1 + '" fill="' + (even ? frontLight : frontShade) + '" stroke="rgba(74,48,26,0.28)" stroke-width="1.4"/>';
+    polys += '<polygon points="' + xM0 + ',' + y0 + ' ' + xR0 + ',' + y0 + ' ' + xR1 + ',' + y1 + ' ' + xM1 + ',' + y1 + '" fill="' + (even ? sideLight : sideShade) + '" stroke="rgba(74,48,26,0.28)" stroke-width="1.4"/>';
+  }
+
+  const capColor = isAccent ? THEME.colors.terracotta : THEME.colors.bookCover;
+  return (
+    '<svg width="' + w + '" height="' + (h + 26) + '" viewBox="0 0 ' + w + ' ' + (h + 26) + '" style="display:block;overflow:visible">' +
+      /* Cast floor shadow */
+      '<polygon points="14,' + (h + 8) + ' ' + (w + 18) + ',' + (h + 8) + ' ' + (w + 6) + ',' + (h + 24) + ' 2,' + (h + 24) + '" fill="rgba(34,21,12,0.22)"/>' +
+      /* Top thick paper cap */
+      '<rect x="0" y="0" width="' + w + '" height="10" rx="2" fill="' + capColor + '"/>' +
+      '<g transform="translate(0, 8)">' + polys + '</g>' +
+      /* Bottom glued gusset base */
+      '<polygon points="-6,' + (h + 8) + ' ' + (w + 6) + ',' + (h + 8) + ' ' + (w + 12) + ',' + (h + 18) + ' -12,' + (h + 18) + '" fill="' + THEME.colors.kraftPaper + '" stroke="rgba(74,48,26,0.36)" stroke-width="1.5"/>' +
+    '</svg>'
+  );
+}
+
+/* Fanned Specimen Paper Stack SVG (for single-number scenes like "12 prototypes") */
+function buildFannedDeckSVG(w, h, count) {
+  const n = clamp(Math.round(Number(count) || 8), 5, 15);
+  const cx = w / 2;
+  const cy = h * 0.92;
+  let cards = '';
+  for (let i = 0; i < n; i++) {
+    const u = n === 1 ? 0 : (i / (n - 1)) - 0.5;
+    const ang = u * 64;
+    const isHero = (i === n - 1 || i === Math.floor(n / 2));
+    const fill = (i % 3 === 0) ? THEME.colors.kraftPaper : ((i % 3 === 1) ? THEME.colors.creamCard : THEME.colors.sagePaper);
+    cards += (
+      '<g transform="translate(' + cx + ',' + cy + ') rotate(' + ang.toFixed(1) + ')">' +
+        '<rect x="-86" y="-270" width="172" height="240" rx="5" fill="rgba(34,21,12,0.12)" transform="translate(6,8)"/>' +
+        '<rect x="-86" y="-270" width="172" height="240" rx="5" fill="' + fill + '" stroke="rgba(78,52,28,0.36)" stroke-width="2.2"/>' +
+        '<rect x="-70" y="-252" width="140" height="16" rx="2" fill="' + (isHero ? THEME.colors.terracotta : 'rgba(92,64,38,0.22)') + '"/>' +
+        '<line x1="-68" y1="-214" x2="54" y2="-214" stroke="rgba(78,52,28,0.24)" stroke-width="5" stroke-linecap="round"/>' +
+        '<line x1="-68" y1="-190" x2="36" y2="-190" stroke="rgba(78,52,28,0.18)" stroke-width="5" stroke-linecap="round"/>' +
+      '</g>'
+    );
+  }
+  return (
+    '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" style="display:block;overflow:visible">' +
+      '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + Math.round(w * 0.42) + '" ry="28" fill="rgba(34,21,12,0.20)"/>' +
+      cards +
+      '<circle cx="' + cx + '" cy="' + (cy - 18) + '" r="16" fill="' + THEME.colors.brass + '" stroke="' + THEME.colors.brassDark + '" stroke-width="3"/>' +
+    '</svg>'
+  );
+}
+
+/* ==========================================================================
+   8 Scene Builders — Separate Custom Compositions for Tall (9:16) & Wide (16:9)
+   ========================================================================== */
+
+/* 1. HOOK */
+function buildHookScene(scene, isTall, W, H) {
+  const imgs = Array.isArray(scene.images) ? scene.images : [];
+  let html = '';
+
+  /* Theatrical proscenium paper curtain wings on far margins (pure visual, outside text box) */
+  if (isTall) {
+    html += (
+      '<svg class="hook-wing-left" width="110" height="1640" viewBox="0 0 110 1640" style="position:absolute;left:34px;top:120px;opacity:0.42">' +
+        '<path d="M0,0 L74,0 Q36,240 68,480 Q32,740 64,1020 Q28,1310 56,1640 L0,1640 Z" fill="' + THEME.colors.kraftPaper + '" stroke="rgba(82,52,26,0.25)" stroke-width="2"/>' +
+      '</svg>' +
+      '<svg class="hook-wing-right" width="135" height="1640" viewBox="0 0 135 1640" style="position:absolute;right:26px;top:120px;opacity:0.65">' +
+        '<path d="M135,0 L42,0 Q82,250 48,510 Q86,780 50,1050 Q88,1340 44,1640 L135,1640 Z" fill="' + THEME.colors.kraftPaper + '" stroke="rgba(82,52,26,0.28)" stroke-width="2"/>' +
+      '</svg>'
+    );
+
+    const hdr = buildHeaderBlock(scene, { isTall: true, x: 76, y: 176, w: 846, isHero: true, tilt: -1.1 });
+    html += hdr.html;
+
+    const stageTop = Math.max(524, hdr.bottomY + 34);
+    if (imgs.length >= 2) {
+      html += buildStandeeHTML(imgs[0], {
+        x: 84, y: stageTop + 34, w: 404, h: 718, tilt: -4.4, variant: 'draft', extraClass: 'hook-back-standee'
+      });
+      html += buildStandeeHTML(imgs[1], {
+        x: 432, y: stageTop, w: 472, h: 839, tilt: 2.2, variant: 'hero', extraClass: 'hook-hero-standee'
+      });
+      html += '<div style="position:absolute;left:386px;top:' + (stageTop + 370) + 'px;">' + svgPaperBridgeArrow(88, 52, false) + '</div>';
+    } else if (imgs.length === 1) {
+      html += buildStandeeHTML(imgs[0], {
+        x: 236, y: stageTop, w: 540, h: 960, tilt: 1.4, variant: 'hero', extraClass: 'hook-hero-standee'
+      });
+    } else {
+      html += (
+        '<div class="hook-hero-standee" style="position:absolute;left:96px;top:' + (stageTop + 8) + 'px;width:820px;height:780px;">' +
+          buildManuscriptDioramaSVG(820, 780) +
+        '</div>'
+      );
+    }
+    return html;
+  }
+
+  /* WIDE 1920x1080 Hook */
+  html += (
+    '<svg class="hook-wing-left" width="120" height="980" viewBox="0 0 120 980" style="position:absolute;left:54px;top:40px;opacity:0.5">' +
+      '<path d="M0,0 L86,0 Q42,180 76,360 Q36,560 72,760 Q38,880 62,980 L0,980 Z" fill="' + THEME.colors.kraftPaper + '" stroke="rgba(82,52,26,0.26)" stroke-width="2"/>' +
+    '</svg>' +
+    '<svg class="hook-wing-right" width="130" height="980" viewBox="0 0 130 980" style="position:absolute;right:54px;top:40px;opacity:0.55">' +
+      '<path d="M130,0 L40,0 Q82,180 48,360 Q88,560 52,760 Q84,880 58,980 L130,980 Z" fill="' + THEME.colors.kraftPaper + '" stroke="rgba(82,52,26,0.26)" stroke-width="2"/>' +
+    '</svg>'
+  );
+
+  const hdr = buildHeaderBlock(scene, { isTall: false, x: 118, y: 214, w: 690, isHero: true, tilt: -1.1 });
+  html += hdr.html;
+
+  /* Red binding thread leading viewer's eye from headline across center crease to pop-up stage */
+  html += (
+    '<svg width="260" height="90" viewBox="0 0 260 90" style="position:absolute;left:680px;top:' + Math.min(820, hdr.bottomY + 18) + 'px;overflow:visible">' +
+      '<path d="M10,20 C95,78 175,68 245,24" fill="none" stroke="' + THEME.colors.terracotta + '" stroke-width="4" stroke-dasharray="9,6" stroke-linecap="round"/>' +
+      '<polygon points="254,19 235,16 244,34" fill="' + THEME.colors.terracotta + '"/>' +
+    '</svg>'
+  );
+
+  if (imgs.length >= 2) {
+    html += buildStandeeHTML(imgs[0], {
+      x: 924, y: 128, w: 396, h: 704, tilt: -4.2, variant: 'draft', extraClass: 'hook-back-standee'
+    });
+    html += buildStandeeHTML(imgs[1], {
+      x: 1284, y: 92, w: 462, h: 821, tilt: 2.3, variant: 'hero', extraClass: 'hook-hero-standee'
+    });
+  } else if (imgs.length === 1) {
+    html += buildStandeeHTML(imgs[0], {
+      x: 1118, y: 82, w: 500, h: 889, tilt: 1.6, variant: 'hero', extraClass: 'hook-hero-standee'
+    });
+  } else {
+    html += (
+      '<div class="hook-hero-standee" style="position:absolute;left:930px;top:128px;width:820px;height:780px;">' +
+        buildManuscriptDioramaSVG(820, 780) +
+      '</div>'
+    );
+  }
+  return html;
+}
+
+/* 2. SAY */
+function buildSayScene(scene, isTall, W, H, sceneIndex) {
+  const imgs = Array.isArray(scene.images) ? scene.images : [];
+  const hasImg = imgs.length > 0;
+  const odd = (sceneIndex % 2 === 1);
+  let html = '';
+
+  if (isTall) {
+    if (hasImg) {
+      const hdr = buildHeaderBlock(scene, {
+        isTall: true, x: 76, y: 176, w: 846, isHero: false, tilt: odd ? 0.9 : -0.9
+      });
+      html += hdr.html;
+      const stageTop = Math.max(516, hdr.bottomY + 32);
+
+      /* Cut-paper clouds & trees framing the standee */
+      html += (
+        '<svg width="920" height="320" viewBox="0 0 920 320" style="position:absolute;left:64px;top:' + (stageTop + 580) + 'px;overflow:visible">' +
+          '<path d="M20,250 Q140,170 270,235 Q430,155 610,232 Q760,165 900,245 L900,310 L20,310 Z" fill="' + THEME.colors.sagePaper + '" stroke="rgba(78,94,70,0.3)" stroke-width="2"/>' +
+          '<polygon points="96,128 58,242 134,242" fill="#BFCBB6" stroke="rgba(72,88,64,0.3)" stroke-width="2"/>' +
+          '<polygon points="818,118 776,244 860,244" fill="#BFCBB6" stroke="rgba(72,88,64,0.3)" stroke-width="2"/>' +
+        '</svg>'
+      );
+
+      if (imgs.length >= 2) {
+        html += buildStandeeHTML(imgs[0], { x: 90, y: stageTop + 26, w: 392, h: 697, tilt: -3.4, variant: 'draft', extraClass: 'scenic-standee' });
+        html += buildStandeeHTML(imgs[1], { x: 438, y: stageTop, w: 462, h: 821, tilt: 2.0, variant: 'hero', extraClass: 'scenic-standee' });
+      } else {
+        const sx = odd ? 252 : 216;
+        const stilt = odd ? 1.8 : -1.8;
+        html += buildStandeeHTML(imgs[0], { x: sx, y: stageTop, w: 530, h: 942, tilt: stilt, variant: 'hero', extraClass: 'scenic-standee' });
+      }
+    } else {
+      /* Image-less say: prominent letterpress story card + Night Studio Desk Lamp Diorama */
+      const hdr = buildHeaderBlock(scene, {
+        isTall: true, x: 76, y: 214, w: 846, isHero: true, tilt: odd ? 0.8 : -1.0
+      });
+      html += hdr.html;
+      const dioTop = Math.max(660, hdr.bottomY + 46);
+      html += (
+        '<div class="scenic-standee" style="position:absolute;left:88px;top:' + dioTop + 'px;width:840px;height:740px;">' +
+          buildDeskDioramaSVG(840, 740, sceneIndex) +
+        '</div>'
+      );
+    }
+    return html;
+  }
+
+  /* WIDE 1920x1080 Say */
+  if (hasImg) {
+    /* Alternate left/right balance across consecutive say scenes like real book spreads */
+    const mediaOnLeft = odd;
+    const textX = mediaOnLeft ? 948 : 118;
+    const textW = mediaOnLeft ? 780 : 684;
+    const mediaBaseX = mediaOnLeft ? 230 : 1112;
+
+    const hdr = buildHeaderBlock(scene, {
+      isTall: false, x: textX, y: 256, w: textW, isHero: true, tilt: mediaOnLeft ? 0.9 : -0.9
+    });
+    html += hdr.html;
+
+    /* Paper hills behind standee */
+    const hillX = mediaOnLeft ? 90 : 930;
+    html += (
+      '<svg width="860" height="240" viewBox="0 0 860 240" style="position:absolute;left:' + hillX + 'px;top:760px;overflow:visible">' +
+        '<path d="M10,185 Q210,105 430,170 Q640,95 850,180 L850,225 L10,225 Z" fill="' + THEME.colors.sagePaper + '" stroke="rgba(78,94,70,0.3)" stroke-width="2"/>' +
+      '</svg>'
+    );
+
+    if (imgs.length >= 2) {
+      const bx = mediaOnLeft ? 120 : 950;
+      html += buildStandeeHTML(imgs[0], { x: bx, y: 132, w: 380, h: 675, tilt: -3.2, variant: 'draft', extraClass: 'scenic-standee' });
+      html += buildStandeeHTML(imgs[1], { x: bx + 340, y: 94, w: 446, h: 793, tilt: 2.0, variant: 'hero', extraClass: 'scenic-standee' });
+    } else {
+      html += buildStandeeHTML(imgs[0], {
+        x: mediaBaseX, y: 84, w: 498, h: 885, tilt: mediaOnLeft ? -1.8 : 1.8, variant: 'hero', extraClass: 'scenic-standee'
+      });
+    }
+  } else {
+    /* Full-spread Desk Lamp Diorama illuminating the story sheet */
+    html += (
+      '<div class="scenic-standee" style="position:absolute;left:110px;top:196px;width:820px;height:720px;">' +
+        buildDeskDioramaSVG(820, 720, 0) +
+      '</div>'
+    );
+    const hdr = buildHeaderBlock(scene, {
+      isTall: false, x: 876, y: 248, w: 868, isHero: true, tilt: 1.0
+    });
+    html += hdr.html;
+  }
+  return html;
+}
+
+/* 3. QUOTE */
+function buildQuoteScene(scene, isTall, W, H) {
+  const quoteText = String(scene.text == null ? '' : scene.text); // Exact verbatim text!
+  const emLen = measureEmLength(quoteText);
+  const sz = isTall ? THEME.sizes.tall : THEME.sizes.wide;
+
+  let qFont;
+  if (isTall) {
+    qFont = emLen <= 8 ? 82 : (emLen <= 18 ? 66 : 58);
+    qFont = Math.max(sz.minBody, qFont);
+  } else {
+    qFont = emLen <= 8 ? 78 : (emLen <= 18 ? 62 : 52);
+    qFont = Math.max(sz.minBody, qFont);
+  }
+
+  let html = '';
+
+  /* Decorative paper fountain pen & ribbon ornament in non-text margin */
+  const penY = isTall ? 1490 : 850;
+  const penX = isTall ? 110 : 160;
+  html += (
+    '<svg width="460" height="120" viewBox="0 0 460 120" style="position:absolute;left:' + penX + 'px;top:' + penY + 'px;overflow:visible">' +
+      '<g transform="rotate(-5 230 60)">' +
+        '<polygon points="18,64 96,46 96,82" fill="rgba(34,21,12,0.18)" transform="translate(5,8)"/>' +
+        '<polygon points="18,64 96,46 96,82" fill="' + THEME.colors.brass + '" stroke="' + THEME.colors.brassDark + '" stroke-width="2"/>' +
+        '<line x1="18" y1="64" x2="64" y2="64" stroke="' + THEME.colors.brassDark + '" stroke-width="2"/>' +
+        '<circle cx="66" cy="64" r="4" fill="' + THEME.colors.bookCover + '"/>' +
+        '<rect x="96" y="44" width="310" height="40" rx="18" fill="' + THEME.colors.bookCover + '" stroke="#2B140C" stroke-width="2.5"/>' +
+        '<rect x="96" y="44" width="22" height="40" fill="' + THEME.colors.brass + '" stroke="' + THEME.colors.brassDark + '" stroke-width="2"/>' +
+      '</g>' +
+    '</svg>'
+  );
+
+  const boxX = isTall ? 80 : 390;
+  const boxY = isTall ? 420 : 184;
+  const boxW = isTall ? 840 : 1140;
+
+  let curY = boxY;
+  if (scene.label) {
+    html += (
+      '<div style="position:absolute;left:' + (boxX + 12) + 'px;top:' + curY + 'px;">' +
+        '<div class="kraft-tag" style="position:absolute;inset:0;transform:rotate(-1.6deg);border-radius:3px 10px 10px 3px;"></div>' +
+        '<div style="position:relative;padding:' + (isTall ? '8px 24px 10px 24px' : '6px 20px 8px 20px') + ';">' +
+          '<div class="ko-text fit-line" data-stage-text="1" style="font-family:' + THEME.fonts.sans + ';font-weight:700;font-size:' + sz.tag + 'px;line-height:1.18;color:' + THEME.colors.ink + ';">' +
+            escapeHtml(scene.label) +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+    curY += Math.round(sz.tag * 1.18 + (isTall ? 38 : 30));
+  }
+
+  const padV = isTall ? 66 : 58;
+  const padH = isTall ? 58 : 74;
+
+  /* Deckle-edged torn diary note elevated on V-fold cradle */
+  html += (
+    '<div class="quote-slip-wrap" style="position:absolute;left:' + boxX + 'px;top:' + curY + 'px;width:' + boxW + 'px;">' +
+      /* Deep floating pop-up cast shadow */
+      '<div class="pop-shadow" style="position:absolute;inset:0;background:rgba(34,21,12,0.26);border-radius:6px;transform:translate(16px, 24px) rotate(-1.8deg);"></div>' +
+      /* Second stacked paper backing sheet */
+      '<div style="position:absolute;inset:0;background:#EADBC6;border:2px solid rgba(90,62,36,0.25);transform:rotate(1.4deg);"></div>' +
+      /* Main torn diary note backing (tilted -1.5deg while text inside stays 0deg for clean AABB) */
+      '<div class="cotton-sheet" style="position:absolute;inset:0;background:#FFFDF7;transform:rotate(-1.5deg);">' +
+        /* Ruled notebook lines */
+        '<div style="position:absolute;inset:24px 28px;background-image:repeating-linear-gradient(to bottom, transparent 0px, transparent 54px, rgba(168,142,114,0.24) 55px);"></div>' +
+      '</div>' +
+      /* Top masking tape strips */
+      '<div style="position:absolute;left:44px;top:-14px;">' + svgTape(124, 28, -4) + '</div>' +
+      '<div style="position:absolute;right:54px;top:-12px;">' + svgTape(114, 28, 3) + '</div>' +
+      /* Die-cut terracotta paper quotation mark ornament (pure SVG shape, zero text nodes) */
+      '<svg width="76" height="62" viewBox="0 0 76 62" style="position:absolute;left:22px;top:-26px;overflow:visible">' +
+        '<g transform="translate(3,4)" opacity="0.22">' +
+          '<path d="M6,34 C6,14 20,4 34,2 L31,14 C22,17 19,23 20,30 L32,30 L32,56 L6,56 Z" fill="#000"/>' +
+          '<path d="M44,34 C44,14 58,4 72,2 L69,14 C60,17 57,23 58,30 L70,30 L70,56 L44,56 Z" fill="#000"/>' +
+        '</g>' +
+        '<path d="M6,34 C6,14 20,4 34,2 L31,14 C22,17 19,23 20,30 L32,30 L32,56 L6,56 Z" fill="' + THEME.colors.terracotta + '"/>' +
+        '<path d="M44,34 C44,14 58,4 72,2 L69,14 C60,17 57,23 58,30 L70,30 L70,56 L44,56 Z" fill="' + THEME.colors.terracotta + '"/>' +
+      '</svg>' +
+      /* Verbatim quote text */
+      '<div style="position:relative;padding:' + padV + 'px ' + padH + 'px;">' +
+        '<div class="ko-text" data-stage-text="1" style="font-family:' + THEME.fonts.hand + ';font-weight:700;font-size:' + qFont + 'px;line-height:1.34;color:' + THEME.colors.ink + ';letter-spacing:0.01em;">' +
+          escapeHtml(quoteText) +
+        '</div>' +
+      '</div>' +
+      /* Hanging stitched kraft luggage tag for scene.who */
+      (scene.who ? (
+        '<div class="quote-who-tag" style="position:relative;margin-top:18px;margin-left:' + Math.round(boxW * 0.62) + 'px;width:fit-content;">' +
+          '<svg width="64" height="44" viewBox="0 0 64 44" style="position:absolute;left:-26px;top:-34px;overflow:visible">' +
+            '<path d="M12,0 Q22,26 42,36" fill="none" stroke="' + THEME.colors.terracotta + '" stroke-width="3.5" stroke-linecap="round"/>' +
+          '</svg>' +
+          '<div class="kraft-tag" style="position:absolute;inset:0;transform:rotate(2.2deg);border-radius:14px 4px 4px 14px;"></div>' +
+          '<div style="position:absolute;left:10px;top:50%;margin-top:-9px;">' + svgBrad(18) + '</div>' +
+          '<div style="position:relative;padding:' + (isTall ? '10px 28px 12px 38px' : '8px 24px 10px 34px') + ';">' +
+            '<div class="ko-text fit-line" data-stage-text="1" style="font-family:' + THEME.fonts.sans + ';font-weight:700;font-size:' + sz.tag + 'px;line-height:1.18;color:' + THEME.colors.ink + ';">' +
+              escapeHtml(scene.who) +
+            '</div>' +
+          '</div>' +
+        '</div>'
+      ) : '') +
+    '</div>'
+  );
+
+  return html;
+}
+
+/* 4. COMPARE (1..5 items on stepped concertina pop-up display) */
+function buildCompareScene(scene, isTall, W, H) {
+  const items = Array.isArray(scene.items) ? scene.items : [];
+  const n = items.length;
+  const sz = isTall ? THEME.sizes.tall : THEME.sizes.wide;
+  let html = '';
+
+  /* Warm moving spotlight cone behind active comparison item */
+  html += '<div class="compare-spotlight" style="position:absolute;width:420px;height:520px;border-radius:50%;background:radial-gradient(circle, rgba(255,222,148,0.38) 0%, rgba(255,222,148,0) 72%);pointer-events:none;"></div>';
+
+  if (isTall) {
+    const hdr = buildHeaderBlock(scene, { isTall: true, x: 76, y: 174, w: 846, fontSize: 55, tilt: -0.8 });
+    html += hdr.html;
+    const topY = Math.max(444, hdr.bottomY + 22);
+
+    /* Compute asymmetric progressive coordinates for 1..5 items */
+    const slots = [];
+    if (n === 1) {
+      slots.push({ ix: 250, iy: topY + 26, iw: 450, ih: 800, tx: 260, ty: topY + 848, tw: 440, tilt: 1.4 });
+    } else if (n === 2) {
+      slots.push({ ix: 80, iy: topY + 34, iw: 352, ih: 626, tx: 82, ty: topY + 680, tw: 382, tilt: -2.8 });
+      slots.push({ ix: 486, iy: topY + 92, iw: 414, ih: 736, tx: 500, ty: topY + 850, tw: 420, tilt: 2.0 });
+      html += '<div style="position:absolute;left:434px;top:' + (topY + 380) + 'px;">' + svgPaperBridgeArrow(72, 46, false) + '</div>';
+    } else if (n === 3) {
+      slots.push({ ix: 86, iy: topY + 8, iw: 226, ih: 402, tx: 80, ty: topY + 424, tw: 392, tilt: -2.5 });
+      slots.push({ ix: 526, iy: topY + 22, iw: 238, ih: 423, tx: 506, ty: topY + 458, tw: 414, tilt: 1.8 });
+      slots.push({ ix: 262, iy: topY + 536, iw: 272, ih: 484, tx: 564, ty: topY + 742, tw: 356, tilt: 1.6 });
+    } else if (n === 4) {
+      slots.push({ ix: 94, iy: topY + 2, iw: 204, ih: 363, tx: 80, ty: topY + 378, tw: 396, tilt: -2.4 });
+      slots.push({ ix: 536, iy: topY + 8, iw: 214, ih: 380, tx: 508, ty: topY + 400, tw: 414, tilt: 1.8 });
+      slots.push({ ix: 90, iy: topY + 508, iw: 220, ih: 391, tx: 78, ty: topY + 912, tw: 398, tilt: -1.5 });
+      slots.push({ ix: 526, iy: topY + 496, iw: 240, ih: 427, tx: 506, ty: topY + 936, tw: 416, tilt: 2.0 });
+    } else {
+      /* 5+ items: side-tagged 3-tier staggered display with zero overlap */
+      for (let i = 0; i < n; i++) {
+        const row = Math.floor(i / 2);
+        const col = i % 2;
+        const isLast = (i === n - 1);
+        const iw = isLast ? 156 : 142;
+        const ih = Math.round(iw * 16 / 9);
+        const ix = col === 0 ? 78 : 504;
+        const iy = topY + 6 + row * 316;
+        const tx = ix + iw + 16;
+        const ty = iy + 64;
+        slots.push({ ix: ix, iy: iy, iw: iw, ih: ih, tx: tx, ty: ty, tw: 248, tilt: col === 0 ? -2.0 : 1.8 });
+      }
+    }
+
+    for (let i = 0; i < n; i++) {
+      const it = items[i];
+      const s = slots[i];
+      const isFinal = (i === n - 1 && n > 1);
+      const variant = isFinal ? 'hero' : (i === 0 ? 'draft' : 'normal');
+      html += (
+        '<div class="compare-item" data-idx="' + i + '" data-cx="' + Math.round(s.ix + s.iw / 2) + '" data-cy="' + Math.round(s.iy + s.ih / 2) + '">' +
+          buildStandeeHTML(it.image, { x: s.ix, y: s.iy, w: s.iw, h: s.ih, tilt: s.tilt, variant: variant, extraClass: 'compare-standee' }) +
+          (it.label ? (
+            '<div style="position:absolute;left:' + s.tx + 'px;top:' + s.ty + 'px;max-width:' + s.tw + 'px;">' +
+              '<div class="' + (isFinal ? 'cotton-sheet' : 'kraft-tag') + '" style="position:absolute;inset:0;transform:rotate(' + (isFinal ? '1.1' : '-1.1') + 'deg);' + (isFinal ? 'border-color:' + THEME.colors.terracotta + ';border-width:2.5px;' : '') + '"></div>' +
+              '<div style="position:relative;padding:6px 18px 8px 18px;">' +
+                '<div class="ko-text fit-line" data-stage-text="1" style="font-family:' + THEME.fonts.sans + ';font-weight:700;font-size:' + sz.tag + 'px;line-height:1.16;color:' + (isFinal ? THEME.colors.terracottaDark : THEME.colors.ink) + ';">' +
+                  escapeHtml(it.label) +
+                '</div>' +
+              '</div>' +
+            '</div>'
+          ) : '') +
+        '</div>'
+      );
+    }
+    return html;
+  }
+
+  /* WIDE 1920x1080 Compare */
+  if (n === 2) {
+    const hdr = buildHeaderBlock(scene, { isTall: false, x: 112, y: 228, w: 556, isHero: false, tilt: -1.0 });
+    html += hdr.html;
+
+    const pair = [
+      { ix: 748, iy: 122, iw: 382, ih: 679, tx: 754, ty: 826, tw: 390, tilt: -2.8 },
+      { ix: 1244, iy: 80, iw: 444, ih: 789, tx: 1256, ty: 892, tw: 440, tilt: 2.0 }
+    ];
+    html += '<div style="position:absolute;left:1148px;top:450px;">' + svgPaperBridgeArrow(82, 50, false) + '</div>';
+    for (let i = 0; i < 2; i++) {
+      const it = items[i];
+      const s = pair[i];
+      const isFinal = (i === 1);
+      html += (
+        '<div class="compare-item" data-idx="' + i + '" data-cx="' + Math.round(s.ix + s.iw / 2) + '" data-cy="' + Math.round(s.iy + s.ih / 2) + '">' +
+          buildStandeeHTML(it.image, { x: s.ix, y: s.iy, w: s.iw, h: s.ih, tilt: s.tilt, variant: isFinal ? 'hero' : 'draft', extraClass: 'compare-standee' }) +
+          (it.label ? (
+            '<div style="position:absolute;left:' + s.tx + 'px;top:' + s.ty + 'px;max-width:' + s.tw + 'px;">' +
+              '<div class="' + (isFinal ? 'cotton-sheet' : 'kraft-tag') + '" style="position:absolute;inset:0;transform:rotate(' + (isFinal ? '1.2' : '-1.2') + 'deg);' + (isFinal ? 'border-color:' + THEME.colors.terracotta + ';border-width:2.5px;' : '') + '"></div>' +
+              '<div style="position:relative;padding:6px 20px 8px 20px;">' +
+                '<div class="ko-text fit-line" data-stage-text="1" style="font-family:' + THEME.fonts.sans + ';font-weight:700;font-size:' + (isFinal ? 44 : 40) + 'px;line-height:1.18;color:' + (isFinal ? THEME.colors.terracottaDark : THEME.colors.ink) + ';">' +
+                  escapeHtml(it.label) +
+                '</div>' +
+              '</div>' +
+            '</div>'
+          ) : '') +
+        '</div>'
+      );
+    }
+    return html;
+  }
+
+  /* Wide 1, 3, 4, or 5 items: compact top banner + ascending accordion concertina stage */
+  let bannerLeft = 112;
+  if (scene.label) {
+    html += (
+      '<div style="position:absolute;left:112px;top:84px;">' +
+        '<div class="kraft-tag" style="position:absolute;inset:0;transform:rotate(-1.4deg);"></div>' +
+        '<div style="position:relative;padding:7px 20px 9px 20px;">' +
+          '<div class="ko-text fit-line" data-stage-text="1" style="font-family:' + THEME.fonts.sans + ';font-weight:700;font-size:40px;line-height:1.18;color:' + THEME.colors.ink + ';">' +
+            escapeHtml(scene.label) +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+    bannerLeft = 430;
+  }
+  if (Array.isArray(scene.lines) && scene.lines.length > 0) {
+    const hdrOnly = buildHeaderBlock({ lines: scene.lines }, {
+      isTall: false, x: bannerLeft, y: 74, w: 1804 - bannerLeft, fontSize: 46, inlineLines: true, tilt: -0.5
+    });
+    html += hdrOnly.html;
+  }
+
+  /* Zig-zag folded accordion paper floor SVG */
+  html += (
+    '<svg width="1720" height="120" viewBox="0 0 1720 120" style="position:absolute;left:100px;top:790px;overflow:visible">' +
+      '<polygon points="0,70 220,30 440,74 660,28 880,74 1100,26 1320,74 1540,22 1720,66 1720,108 0,108" fill="' + THEME.colors.cottonPageShade + '" stroke="rgba(90,62,36,0.25)" stroke-width="2"/>' +
+    '</svg>'
+  );
+
+  const usableW = 1696;
+  const startX = 112;
+  const slotW = usableW / Math.max(1, n);
+  for (let i = 0; i < n; i++) {
+    const it = items[i];
+    const isFinal = (i === n - 1 && n > 1);
+    const prog = n === 1 ? 1 : (i / (n - 1));
+    const baseW = n >= 5 ? 232 : 272;
+    const heroBoost = isFinal ? (n >= 5 ? 42 : 70) : Math.round(prog * 34);
+    const iw = Math.min(360, baseW + heroBoost);
+    const ih = Math.round(iw * 16 / 9);
+    const cx = startX + slotW * (i + 0.5);
+    const ix = Math.round(cx - iw / 2);
+    const bottomAnchor = 842;
+    const iy = bottomAnchor - ih;
+    const tilt = isFinal ? 1.8 : ((i % 2 === 0) ? -2.2 : 1.6);
+    const variant = isFinal ? 'hero' : (i === 0 ? 'draft' : 'normal');
+
+    html += (
+      '<div class="compare-item" data-idx="' + i + '" data-cx="' + Math.round(cx) + '" data-cy="' + Math.round(iy + ih / 2) + '">' +
+        buildStandeeHTML(it.image, { x: ix, y: iy, w: iw, h: ih, tilt: tilt, variant: variant, extraClass: 'compare-standee' }) +
+        (it.label ? (
+          '<div style="position:absolute;left:' + Math.max(98, Math.round(cx - Math.min(slotW - 14, 340) / 2)) + 'px;top:' + (bottomAnchor + 24) + 'px;max-width:' + Math.round(slotW - 12) + 'px;">' +
+            '<div class="' + (isFinal ? 'cotton-sheet' : 'kraft-tag') + '" style="position:absolute;inset:0;transform:rotate(' + (isFinal ? '1.0' : '-1.0') + 'deg);' + (isFinal ? 'border-color:' + THEME.colors.terracotta + ';border-width:2.5px;' : '') + '"></div>' +
+            '<div style="position:relative;padding:6px 18px 8px 18px;">' +
+              '<div class="ko-text fit-line" data-stage-text="1" style="font-family:' + THEME.fonts.sans + ';font-weight:700;font-size:' + (isFinal ? 42 : 40) + 'px;line-height:1.16;color:' + (isFinal ? THEME.colors.terracottaDark : THEME.colors.ink) + ';">' +
+                escapeHtml(it.label) +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        ) : '') +
+      '</div>'
+    );
+  }
+  return html;
+}
+
+/* 5. STEPS (Stepping-Stone Paper Relay connected by red binding thread) */
+function buildStepsScene(scene, isTall, W, H) {
+  const items = Array.isArray(scene.items) ? scene.items : [];
+  const n = Math.max(1, items.length);
+  const sz = isTall ? THEME.sizes.tall : THEME.sizes.wide;
+  let html = '';
+
+  const stockStyles = [
+    { bg: '#FBF6EE', border: 'rgba(88,62,38,0.30)', tilt: -1.1, tape: true },
+    { bg: '#DFC39F', border: 'rgba(88,54,26,0.38)', tilt: 1.2, notch: true },
+    { bg: '#E3E8DC', border: 'rgba(72,92,66,0.36)', tilt: -0.9, brad: true },
+    { bg: '#FFFDF8', border: THEME.colors.terracotta, tilt: 1.0, finalSeal: true },
+    { bg: '#EFE3CE', border: 'rgba(88,62,38,0.34)', tilt: -1.0, brad: true }
+  ];
+
+  if (isTall) {
+    const hdr = buildHeaderBlock(scene, { isTall: true, x: 76, y: 174, w: 846, fontSize: 55, tilt: -0.8 });
+    html += hdr.html;
+
+    const topY = Math.max(458, hdr.bottomY + 28);
+    const availH = 1540 - topY;
+    const pitch = Math.min(252, Math.floor(availH / n));
+    const padV = n >= 5 ? 14 : 20;
+
+    const centers = [];
+    let stationsHTML = '';
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      const isFinal = (i === items.length - 1 && items.length > 1);
+      const st = isFinal ? stockStyles[3] : stockStyles[i % stockStyles.length];
+      const indent = (i % 2 === 1) ? 166 : 78;
+      const cardW = (i % 2 === 1) ? 752 : 742;
+      const cy = topY + i * pitch;
+      centers.push({ x: indent + Math.round(cardW * 0.5), y: cy + 80 });
+
+      stationsHTML += (
+        '<div class="step-station" data-idx="' + i + '" style="position:absolute;left:' + indent + 'px;top:' + cy + 'px;width:' + cardW + 'px;">' +
+          '<div class="step-shadow" style="position:absolute;inset:0;background:' + THEME.colors.shadowDeep + ';border-radius:4px;transform:translate(10px, 13px) rotate(' + st.tilt + 'deg);"></div>' +
+          '<div class="paper-grain" style="position:absolute;inset:0;background-color:' + st.bg + ';border:' + (isFinal ? '3px' : '2px') + ' solid ' + st.border + ';border-radius:4px;transform:rotate(' + st.tilt + 'deg);box-shadow:0 3px 0 rgba(70,46,24,0.25);"></div>' +
+          (st.tape ? '<div style="position:absolute;left:26px;top:-12px;">' + svgTape(96, 22, -3) + '</div>' : '') +
+          ((st.brad || isFinal) ? '<div style="position:absolute;right:16px;top:14px;">' + svgBrad(20) + '</div>' : '') +
+          (isFinal ? '<div style="position:absolute;left:16px;top:14px;">' + svgBrad(20) + '</div>' : '') +
+          '<div style="position:relative;padding:' + padV + 'px 30px ' + padV + 'px ' + (isFinal ? 46 : 30) + 'px;">' +
+            (it.name ? (
+              '<div class="ko-text fit-line" data-stage-text="1" style="font-family:' + THEME.fonts.sans + ';font-weight:700;font-size:' + (isFinal ? 55 : 53) + 'px;line-height:1.2;color:' + (isFinal ? THEME.colors.terracottaDark : THEME.colors.ink) + ';margin-bottom:8px;">' +
+                escapeHtml(it.name) +
+              '</div>'
+            ) : '') +
+            (it.desc ? (
+              '<div class="ko-text fit-line" data-stage-text="1" style="font-family:' + THEME.fonts.softSans + ';font-weight:400;font-size:' + sz.minBody + 'px;line-height:1.22;color:' + THEME.colors.inkMuted + ';">' +
+                escapeHtml(it.desc) +
+              '</div>'
+            ) : '') +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    /* Stitched red thread connecting stations */
+    if (centers.length > 1) {
+      let pathD = 'M ' + centers[0].x + ' ' + centers[0].y;
+      for (let i = 1; i < centers.length; i++) {
+        const p0 = centers[i - 1];
+        const p1 = centers[i];
+        const midY = Math.round((p0.y + p1.y) / 2);
+        pathD += ' C ' + p0.x + ' ' + midY + ', ' + p1.x + ' ' + midY + ', ' + p1.x + ' ' + p1.y;
+      }
+      html += (
+        '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;left:0;top:0;pointer-events:none">' +
+          '<path d="' + pathD + '" fill="none" stroke="' + THEME.colors.terracotta + '" stroke-width="4.5" stroke-dasharray="10,7" stroke-linecap="round"/>' +
+        '</svg>'
+      );
+    }
+    html += stationsHTML;
+    /* Moving paper courier marker traveling along station centers */
+    html += (
+      '<div class="step-courier" data-centers=\'' + JSON.stringify(centers) + '\' style="position:absolute;left:0;top:0;width:36px;height:36px;margin-left:-18px;margin-top:-18px;">' +
+        '<svg width="36" height="36" viewBox="0 0 36 36" style="overflow:visible">' +
+          '<circle cx="19" cy="21" r="14" fill="rgba(34,21,12,0.24)"/>' +
+          '<circle cx="18" cy="18" r="14" fill="' + THEME.colors.terracotta + '" stroke="#FFF8EC" stroke-width="3"/>' +
+          '<circle cx="18" cy="18" r="5" fill="' + THEME.colors.brass + '"/>' +
+        '</svg>' +
+      '</div>'
+    );
+    return html;
+  }
+
+  /* WIDE 1920x1080 Steps */
+  const hdr = buildHeaderBlock(scene, { isTall: false, x: 112, y: 84, w: 1220, fontSize: 48, tilt: -0.7 });
+  html += hdr.html;
+
+  const baseTop = Math.max(366, hdr.bottomY + 46);
+  const gap = 28;
+  const totalW = 1696;
+  const cardW = Math.floor((totalW - gap * (n - 1)) / n);
+  const centers = [];
+  let stationsHTML = '';
+
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    const isFinal = (i === items.length - 1 && items.length > 1);
+    const st = isFinal ? stockStyles[3] : stockStyles[i % stockStyles.length];
+    const sx = 112 + i * (cardW + gap);
+    const sy = baseTop + ((i % 2 === 1) ? 118 : 0);
+    centers.push({ x: sx + Math.round(cardW / 2), y: sy + 95 });
+
+    stationsHTML += (
+      '<div class="step-station" data-idx="' + i + '" style="position:absolute;left:' + sx + 'px;top:' + sy + 'px;width:' + cardW + 'px;">' +
+        '<div class="step-shadow" style="position:absolute;inset:0;background:' + THEME.colors.shadowDeep + ';border-radius:4px;transform:translate(10px, 14px) rotate(' + st.tilt + 'deg);"></div>' +
+        '<div class="paper-grain" style="position:absolute;inset:0;background-color:' + st.bg + ';border:' + (isFinal ? '3px' : '2px') + ' solid ' + st.border + ';border-radius:4px;transform:rotate(' + st.tilt + 'deg);box-shadow:0 3px 0 rgba(70,46,24,0.25);"></div>' +
+        (st.tape ? '<div style="position:absolute;left:24px;top:-12px;">' + svgTape(88, 22, -3) + '</div>' : '') +
+        ((st.brad || isFinal) ? '<div style="position:absolute;right:14px;top:12px;">' + svgBrad(19) + '</div>' : '') +
+        '<div style="position:relative;padding:24px 24px 26px 24px;">' +
+          (it.name ? (
+            '<div class="ko-text fit-line" data-stage-text="1" style="font-family:' + THEME.fonts.sans + ';font-weight:700;font-size:' + (isFinal ? 46 : 44) + 'px;line-height:1.22;color:' + (isFinal ? THEME.colors.terracottaDark : THEME.colors.ink) + ';margin-bottom:12px;">' +
+              escapeHtml(it.name) +
+            '</div>'
+          ) : '') +
+          (it.desc ? (
+            '<div class="ko-text fit-line" data-stage-text="1" style="font-family:' + THEME.fonts.softSans + ';font-weight:400;font-size:' + sz.minBody + 'px;line-height:1.26;color:' + THEME.colors.inkMuted + ';">' +
+              escapeHtml(it.desc) +
+            '</div>'
+          ) : '') +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  if (centers.length > 1) {
+    let pathD = 'M ' + centers[0].x + ' ' + centers[0].y;
+    for (let i = 1; i < centers.length; i++) {
+      const p0 = centers[i - 1];
+      const p1 = centers[i];
+      const midX = Math.round((p0.x + p1.x) / 2);
+      pathD += ' C ' + midX + ' ' + p0.y + ', ' + midX + ' ' + p1.y + ', ' + p1.x + ' ' + p1.y;
+    }
+    html += (
+      '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;left:0;top:0;pointer-events:none">' +
+        '<path d="' + pathD + '" fill="none" stroke="' + THEME.colors.terracotta + '" stroke-width="4.5" stroke-dasharray="10,7" stroke-linecap="round"/>' +
+      '</svg>'
+    );
+  }
+  html += stationsHTML;
+  html += (
+    '<div class="step-courier" data-centers=\'' + JSON.stringify(centers) + '\' style="position:absolute;left:0;top:0;width:34px;height:34px;margin-left:-17px;margin-top:-17px;">' +
+      '<svg width="34" height="34" viewBox="0 0 36 36" style="overflow:visible">' +
+        '<circle cx="19" cy="21" r="14" fill="rgba(34,21,12,0.24)"/>' +
+        '<circle cx="18" cy="18" r="14" fill="' + THEME.colors.terracotta + '" stroke="#FFF8EC" stroke-width="3"/>' +
+        '<circle cx="18" cy="18" r="5" fill="' + THEME.colors.brass + '"/>' +
+      '</svg>' +
+    '</div>'
+  );
+  return html;
+}
+
+/* 6. DOC (Clipped Manuscript Sheet or Tractor-Feed Carbon Teleprinter Slip) */
+function buildDocScene(scene, isTall, W, H) {
+  const rows = Array.isArray(scene.rows) ? scene.rows : [];
+  const isCode = !!scene.code;
+  const sz = isTall ? THEME.sizes.tall : THEME.sizes.wide;
+  const rowFont = rows.length >= 7 ? sz.minDoc : sz.docRow;
+  let html = '';
+
+  let sheetX, sheetY, sheetW;
+  if (isTall) {
+    const hdr = buildHeaderBlock(scene, { isTall: true, x: 76, y: 174, w: 846, fontSize: 55, tilt: -0.8 });
+    html += hdr.html;
+    sheetX = 76;
+    sheetY = Math.max(516, hdr.bottomY + 62);
+    sheetW = 848;
+  } else {
+    const hdr = buildHeaderBlock(scene, { isTall: false, x: 112, y: 224, w: 604, fontSize: 50, tilt: -1.0 });
+    html += hdr.html;
+    /* Red proofreading pencil prop below left narrative */
+    html += (
+      '<svg width="380" height="90" viewBox="0 0 380 90" style="position:absolute;left:134px;top:' + Math.min(830, hdr.bottomY + 56) + 'px;overflow:visible">' +
+        '<g transform="rotate(6 190 45)">' +
+          '<rect x="20" y="34" width="290" height="22" rx="3" fill="rgba(34,21,12,0.20)" transform="translate(5,7)"/>' +
+          '<rect x="20" y="34" width="290" height="22" rx="3" fill="' + THEME.colors.terracotta + '" stroke="' + THEME.colors.terracottaDark + '" stroke-width="2"/>' +
+          '<polygon points="310,34 356,45 310,56" fill="#F2D7B4" stroke="rgba(82,52,26,0.4)" stroke-width="1.8"/>' +
+          '<polygon points="340,41 356,45 340,49" fill="' + THEME.colors.terracotta + '"/>' +
+        '</g>' +
+      '</svg>'
+    );
+    sheetX = 782;
+    sheetY = 176;
+    sheetW = 1020;
+  }
+
+  /* File index folder tab + brass bulldog clip at top of sheet */
+  if (scene.file) {
+    html += (
+      '<div style="position:absolute;left:' + (sheetX + 26) + 'px;top:' + (sheetY - (isTall ? 68 : 56)) + 'px;">' +
+        '<div class="kraft-tag" style="position:absolute;inset:0;border-radius:10px 10px 0 0;transform:rotate(-0.6deg);"></div>' +
+        '<div style="position:relative;padding:' + (isTall ? '8px 26px 10px 26px' : '6px 22px 8px 22px') + ';">' +
+          '<div class="ko-text fit-line" data-stage-text="1" style="font-family:' + THEME.fonts.sans + ';font-weight:700;font-size:' + sz.tag + 'px;line-height:1.16;color:' + THEME.colors.ink + ';">' +
+            escapeHtml(scene.file) +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+  html += (
+    '<div style="position:absolute;left:' + (sheetX + Math.round(sheetW * 0.64)) + 'px;top:' + (sheetY - 42) + 'px;z-index:3;">' +
+      svgBulldogClip(isTall ? 88 : 80) +
+    '</div>'
+  );
+
+  /* Tractor-feed punch holes for teleprinter code sheet vs vermilion margin rule for manuscript */
+  let punchRail = '';
+  if (isCode) {
+    let holes = '';
+    for (let hy = 22; hy < 680; hy += 44) {
+      holes += '<circle cx="16" cy="' + hy + '" r="6" fill="#181512" stroke="rgba(255,255,255,0.14)" stroke-width="1.2"/>';
+    }
+    punchRail = (
+      '<div style="position:absolute;left:0;top:0;bottom:0;width:32px;border-right:1.5px dashed rgba(255,245,228,0.18);overflow:hidden;">' +
+        '<svg width="32" height="700" viewBox="0 0 32 700">' + holes + '</svg>' +
+      '</div>'
+    );
+  } else {
+    punchRail = '<div style="position:absolute;left:42px;top:14px;bottom:14px;width:2px;background:rgba(200,75,49,0.36);"></div>';
+  }
+
+  let rowsHTML = '';
+  const rowGap = isTall ? 18 : 16;
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i] || {};
+    const isHot = !!r.hot;
+    const mb = (i < rows.length - 1) ? rowGap : 0;
+    const textColor = isCode ? THEME.colors.charcoalInk : THEME.colors.ink;
+    const hotBg = isCode ? 'rgba(200, 75, 49, 0.28)' : THEME.colors.amberVellum;
+
+    rowsHTML += (
+      '<div class="doc-row" data-hot="' + (isHot ? '1' : '0') + '" style="position:relative;margin-bottom:' + mb + 'px;padding:6px 12px;">' +
+        (isHot ? (
+          '<div class="doc-hot-strip" style="position:absolute;left:0;top:2px;bottom:2px;width:100%;background:' + hotBg + ';border-radius:3px;transform-origin:0 50%;"></div>' +
+          '<div class="doc-hot-underline" style="position:absolute;left:6px;right:6px;bottom:0;height:4px;background:' + THEME.colors.terracotta + ';border-radius:2px;transform-origin:0 50%;"></div>' +
+          '<svg class="doc-hot-flag" width="34" height="26" viewBox="0 0 34 26" style="position:absolute;left:-44px;top:50%;margin-top:-13px;overflow:visible">' +
+            '<polygon points="0,2 34,2 26,13 34,24 0,24" fill="' + THEME.colors.terracotta + '"/>' +
+          '</svg>'
+        ) : '') +
+        '<div class="ko-text fit-line" data-stage-text="1" style="position:relative;font-family:' + THEME.fonts.mono + ';font-weight:' + (isHot ? '700' : '400') + ';font-size:' + rowFont + 'px;line-height:1.38;color:' + textColor + ';white-space:pre-wrap;">' +
+          escapeHtml(r.t || '') +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  const sheetBg = isCode ? THEME.colors.charcoalSlip : '#FFFDF8';
+  const sheetBorder = isCode ? '2.5px solid #4A423B' : '2px solid rgba(86,60,36,0.30)';
+  const padLeft = isCode ? 48 : 58;
+
+  html += (
+    '<div class="doc-easel" style="position:absolute;left:' + sheetX + 'px;top:' + sheetY + 'px;width:' + sheetW + 'px;">' +
+      '<div class="pop-shadow" style="position:absolute;inset:0;background:' + THEME.colors.shadowDeep + ';border-radius:4px;transform:translate(14px, 18px) rotate(0.7deg);"></div>' +
+      '<div class="paper-grain" style="position:absolute;inset:0;background-color:' + sheetBg + ';border:' + sheetBorder + ';border-radius:4px;transform:rotate(0.6deg);overflow:hidden;">' +
+        punchRail +
+      '</div>' +
+      '<div style="position:relative;padding:' + (isTall ? 38 : 34) + 'px ' + (isTall ? 36 : 38) + 'px ' + (isTall ? 40 : 36) + 'px ' + padLeft + 'px;">' +
+        rowsHTML +
+      '</div>' +
+    '</div>'
+  );
+
+  return html;
+}
+
+/* 7. NUMBERS (Proportional 3D Accordion Paper Pillars or Fanned Specimen Deck) */
+function buildNumbersScene(scene, isTall, W, H) {
+  const items = Array.isArray(scene.items) ? scene.items : [];
+  const n = Math.max(1, items.length);
+  const sz = isTall ? THEME.sizes.tall : THEME.sizes.wide;
+  let html = '';
+
+  let maxVal = 1;
+  for (let i = 0; i < items.length; i++) {
+    const num = Math.abs(Number(items[i].value) || 0);
+    if (num > maxVal) maxVal = num;
+  }
+
+  if (isTall) {
+    const hdr = buildHeaderBlock(scene, { isTall: true, x: 76, y: 174, w: 846, fontSize: 56, tilt: -0.8 });
+    html += hdr.html;
+    const topY = Math.max(462, hdr.bottomY + 28);
+
+    if (items.length === 1) {
+      const it = items[0];
+      html += (
+        '<div class="numbers-deck" style="position:absolute;left:110px;top:' + (topY + 510) + 'px;width:780px;height:470px;">' +
+          buildFannedDeckSVG(780, 470, it.value) +
+        '</div>' +
+        '<div style="position:absolute;left:130px;top:' + (topY + 46) + 'px;width:740px;">' +
+          '<div class="pop-shadow" style="position:absolute;inset:0;background:' + THEME.colors.shadowDeep + ';transform:translate(14px, 18px) rotate(-1.2deg);"></div>' +
+          '<div class="cotton-sheet" style="position:absolute;inset:0;transform:rotate(-1.2deg);border:2.5px solid ' + THEME.colors.terracotta + ';"></div>' +
+          '<div style="position:absolute;left:22px;top:18px;">' + svgBrad(22) + '</div>' +
+          '<div style="position:absolute;right:22px;top:18px;">' + svgBrad(22) + '</div>' +
+          '<div style="position:relative;padding:38px 44px 42px 44px;">' +
+            (it.label ? (
+              '<div class="ko-text fit-line" data-stage-text="1" style="font-family:' + THEME.fonts.sans + ';font-weight:700;font-size:54px;line-height:1.2;color:' + THEME.colors.inkMuted + ';margin-bottom:18px;">' +
+                escapeHtml(it.label) +
+              '</div>'
+            ) : '') +
+            '<div style="display:flex;align-items:baseline;gap:18px;flex-wrap:wrap;">' +
+              '<div class="ko-text fit-line" data-stage-text="1" style="font-family:' + THEME.fonts.numeral + ';font-weight:400;font-size:' + sz.numeralBig + 'px;line-height:1.02;color:' + THEME.colors.terracottaDark + ';">' +
+                escapeHtml(String(it.value)) +
+              '</div>' +
+              (it.unit ? (
+                '<div class="ko-text fit-line" data-stage-text="1" style="font-family:' + THEME.fonts.sans + ';font-weight:700;font-size:58px;line-height:1.18;color:' + THEME.colors.ink + ';">' +
+                  escapeHtml(it.unit) +
+                '</div>'
+              ) : '') +
+            '</div>' +
+          '</div>' +
+        '</div>'
+      );
+      return html;
+    }
+
+    /* 2..5 items: proportional 3D accordion paper pillars */
+    const cols = items.length <= 3 ? items.length : 2;
+    const gap = 28;
+    const colW = Math.floor((848 - gap * (cols - 1)) / cols);
+    const numFont = items.length >= 3 ? 88 : sz.numeralMulti;
+
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      const val = Math.abs(Number(it.value) || 0);
+      const ratio = clamp(val / maxVal, 0.18, 1);
+      const isAccent = (items.length === 2 ? i === 1 : i === items.length - 1);
+
+      if (items.length <= 3) {
+        const cx = 76 + i * (colW + gap);
+        const floorY = 1524;
+        const maxPillarH = 440;
+        const minPillarH = 136;
+        const pillarH = Math.round(minPillarH + (maxPillarH - minPillarH) * ratio);
+        const pleats = Math.max(3, Math.round(3 + 8 * ratio));
+        const pillarTop = floorY - pillarH;
+        const plaqueH = 268;
+        const plaqueTop = Math.max(topY + 12, pillarTop - plaqueH - 18);
+
+        html += (
+          '<div class="number-column" data-idx="' + i + '">' +
+            /* 3D Accordion paper pillar rising from book crease */
+            '<div class="accordion-pillar" style="position:absolute;left:' + (cx + 22) + 'px;top:' + pillarTop + 'px;width:' + (colW - 44) + 'px;height:' + pillarH + 'px;transform-origin:50% 100%;">' +
+              buildAccordionPillarSVG(colW - 44, pillarH, pleats, isAccent) +
+            '</div>' +
+            /* Printed plaque crowning the pillar */
+            '<div style="position:absolute;left:' + cx + 'px;top:' + plaqueTop + 'px;width:' + colW + 'px;z-index:2;">' +
+              '<div class="' + (isAccent ? 'cotton-sheet' : 'kraft-tag') + '" style="position:absolute;inset:0;transform:rotate(' + (isAccent ? '1.1' : '-1.1') + 'deg);' + (isAccent ? 'border:2.5px solid ' + THEME.colors.terracotta + ';' : '') + '"></div>' +
+              '<div style="position:relative;padding:18px 22px 20px 22px;">' +
+                (it.label ? (
+                  '<div class="ko-text fit-line" data-stage-text="1" style="font-family:' + THEME.fonts.sans + ';font-weight:700;font-size:' + sz.tag + 'px;line-height:1.18;color:' + THEME.colors.inkMuted + ';margin-bottom:10px;">' +
+                    escapeHtml(it.label) +
+                  '</div>'
+                ) : '') +
+                '<div class="ko-text fit-line" data-stage-text="1" style="font-family:' + THEME.fonts.numeral + ';font-weight:400;font-size:' + numFont + 'px;line-height:1.02;color:' + (isAccent ? THEME.colors.terracottaDark : THEME.colors.ink) + ';margin-bottom:8px;">' +
+                  escapeHtml(String(it.value)) +
+                '</div>' +
+                (it.unit ? (
+                  '<div class="ko-text fit-line" data-stage-text="1" style="font-family:' + THEME.fonts.sans + ';font-weight:700;font-size:' + sz.tag + 'px;line-height:1.18;color:' + THEME.colors.ink + ';">' +
+                    escapeHtml(it.unit) +
+                  '</div>'
+                ) : '') +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      } else {
+        /* 4..5 items compact 2-column grid */
+        const row = Math.floor(i / 2);
+        const col = i % 2;
+        const cx = 76 + col * (colW + gap);
+        const cy = topY + row * 340;
+        html += (
+          '<div style="position:absolute;left:' + cx + 'px;top:' + cy + 'px;width:' + colW + 'px;">' +
+            '<div class="' + (isAccent ? 'cotton-sheet' : 'kraft-tag') + '" style="position:absolute;inset:0;transform:rotate(' + (col === 0 ? '-1.0' : '1.0') + 'deg);"></div>' +
+            '<div style="position:relative;padding:18px 22px;">' +
+              (it.label ? '<div class="ko-text fit-line" data-stage-text="1" style="font-family:' + THEME.fonts.sans + ';font-weight:700;font-size:52px;line-height:1.18;margin-bottom:8px;">' + escapeHtml(it.label) + '</div>' : '') +
+              '<div class="ko-text fit-line" data-stage-text="1" style="font-family:' + THEME.fonts.numeral + ';font-size:84px;line-height:1.04;color:' + THEME.colors.terracottaDark + ';margin-bottom:6px;">' + escapeHtml(String(it.value)) + '</div>' +
+              (it.unit ? '<div class="ko-text fit-line" data-stage-text="1" style="font-family:' + THEME.fonts.sans + ';font-weight:700;font-size:52px;line-height:1.16;">' + escapeHtml(it.unit) + '</div>' : '') +
+            '</div>' +
+          '</div>'
+        );
+      }
+    }
+    return html;
+  }
+
+  /* WIDE 1920x1080 Numbers */
+  const hdr = buildHeaderBlock(scene, { isTall: false, x: 112, y: 230, w: 600, fontSize: 52, tilt: -1.0 });
+  html += hdr.html;
+
+  if (items.length === 1) {
+    const it = items[0];
+    html += (
+      '<div class="numbers-deck" style="position:absolute;left:890px;top:490px;width:820px;height:470px;">' +
+        buildFannedDeckSVG(820, 470, it.value) +
+      '</div>' +
+      '<div style="position:absolute;left:940px;top:156px;width:720px;">' +
+        '<div class="pop-shadow" style="position:absolute;inset:0;background:' + THEME.colors.shadowDeep + ';transform:translate(14px, 18px) rotate(1.1deg);"></div>' +
+        '<div class="cotton-sheet" style="position:absolute;inset:0;transform:rotate(1.1deg);border:2.5px solid ' + THEME.colors.terracotta + ';"></div>' +
+        '<div style="position:absolute;left:22px;top:18px;">' + svgBrad(20) + '</div>' +
+        '<div style="position:absolute;right:22px;top:18px;">' + svgBrad(20) + '</div>' +
+        '<div style="position:relative;padding:34px 44px 38px 44px;">' +
+          (it.label ? '<div class="ko-text fit-line" data-stage-text="1" style="font-family:' + THEME.fonts.sans + ';font-weight:700;font-size:46px;line-height:1.2;color:' + THEME.colors.inkMuted + ';margin-bottom:14px;">' + escapeHtml(it.label) + '</div>' : '') +
+          '<div style="display:flex;align-items:baseline;gap:18px;flex-wrap:wrap;">' +
+            '<div class="ko-text fit-line" data-stage-text="1" style="font-family:' + THEME.fonts.numeral + ';font-size:' + sz.numeralBig + 'px;line-height:1.02;color:' + THEME.colors.terracottaDark + ';">' + escapeHtml(String(it.value)) + '</div>' +
+            (it.unit ? '<div class="ko-text fit-line" data-stage-text="1" style="font-family:' + THEME.fonts.sans + ';font-weight:700;font-size:50px;line-height:1.18;color:' + THEME.colors.ink + ';">' + escapeHtml(it.unit) + '</div>' : '') +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+    return html;
+  }
+
+  const areaX = 796;
+  const areaW = 1004;
+  const gap = 30;
+  const colW = Math.floor((areaW - gap * (n - 1)) / n);
+  const floorY = 956;
+  const numFont = n >= 4 ? 76 : sz.numeralMulti;
+
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    const val = Math.abs(Number(it.value) || 0);
+    const ratio = clamp(val / maxVal, 0.18, 1);
+    const isAccent = (items.length === 2 ? i === 1 : i === items.length - 1);
+    const cx = areaX + i * (colW + gap);
+    const pillarH = Math.round(126 + 380 * ratio);
+    const pleats = Math.max(3, Math.round(3 + 8 * ratio));
+    const pillarTop = floorY - pillarH;
+    const plaqueTop = Math.max(88, pillarTop - 246);
+
+    html += (
+      '<div class="number-column" data-idx="' + i + '">' +
+        '<div class="accordion-pillar" style="position:absolute;left:' + (cx + 18) + 'px;top:' + pillarTop + 'px;width:' + (colW - 36) + 'px;height:' + pillarH + 'px;transform-origin:50% 100%;">' +
+          buildAccordionPillarSVG(colW - 36, pillarH, pleats, isAccent) +
+        '</div>' +
+        '<div style="position:absolute;left:' + cx + 'px;top:' + plaqueTop + 'px;width:' + colW + 'px;z-index:2;">' +
+          '<div class="' + (isAccent ? 'cotton-sheet' : 'kraft-tag') + '" style="position:absolute;inset:0;transform:rotate(' + (isAccent ? '1.0' : '-1.0') + 'deg);' + (isAccent ? 'border:2.5px solid ' + THEME.colors.terracotta + ';' : '') + '"></div>' +
+          '<div style="position:relative;padding:16px 20px 18px 20px;">' +
+            (it.label ? '<div class="ko-text fit-line" data-stage-text="1" style="font-family:' + THEME.fonts.sans + ';font-weight:700;font-size:' + sz.tag + 'px;line-height:1.18;color:' + THEME.colors.inkMuted + ';margin-bottom:8px;">' + escapeHtml(it.label) + '</div>' : '') +
+            '<div class="ko-text fit-line" data-stage-text="1" style="font-family:' + THEME.fonts.numeral + ';font-size:' + numFont + 'px;line-height:1.02;color:' + (isAccent ? THEME.colors.terracottaDark : THEME.colors.ink) + ';margin-bottom:6px;">' + escapeHtml(String(it.value)) + '</div>' +
+            (it.unit ? '<div class="ko-text fit-line" data-stage-text="1" style="font-family:' + THEME.fonts.sans + ';font-weight:700;font-size:' + sz.tag + 'px;line-height:1.18;color:' + THEME.colors.ink + ';">' + escapeHtml(it.unit) + '</div>' : '') +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+  return html;
+}
+
+/* 8. OUTRO (Back Endpaper Library Pocket, Woven Bookmark Ribbon, Rising Postcard) */
+function buildOutroScene(scene, isTall, W, H) {
+  const lines = Array.isArray(scene.lines) ? scene.lines : [];
+  const sz = isTall ? THEME.sizes.tall : THEME.sizes.wide;
+  const lineFont = pickHeadlineSize(lines, isTall, true);
+  let html = '';
+
+  if (isTall) {
+    /* Sage-linen back endpaper tint + diagonal stitched library pocket */
+    html += (
+      '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;left:0;top:0;">' +
+        '<rect x="42" y="8" width="1006" height="1866" fill="#E4E8DC" opacity="0.62"/>' +
+        /* Woven bookmark ribbon hanging from top spine */
+        '<polygon points="154,8 202,8 202,318 178,296 154,318" fill="rgba(34,21,12,0.18)" transform="translate(5,6)"/>' +
+        '<polygon points="154,8 202,8 202,318 178,296 154,318" fill="' + THEME.colors.terracotta + '"/>' +
+        /* Back pocket back-lip */
+        '<polygon points="56,940 960,860 960,1790 56,1790" fill="#C9AA82" stroke="rgba(78,50,24,0.36)" stroke-width="2.5"/>' +
+      '</svg>'
+    );
+
+    if (scene.small) {
+      html += (
+        '<div style="position:absolute;left:88px;top:308px;">' +
+          '<div class="cotton-sheet" style="position:absolute;inset:0;transform:rotate(-2.0deg);border:2px solid ' + THEME.colors.terracotta + ';"></div>' +
+          '<div style="position:absolute;left:14px;top:-10px;">' + svgBrad(18) + '</div>' +
+          '<div style="position:relative;padding:10px 28px 12px 28px;">' +
+            '<div class="ko-text fit-line" data-stage-text="1" style="font-family:' + THEME.fonts.sans + ';font-weight:700;font-size:' + sz.tag + 'px;line-height:1.18;color:' + THEME.colors.terracottaDark + ';">' +
+              escapeHtml(scene.small) +
+            '</div>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    let linesHTML = '';
+    for (let i = 0; i < lines.length; i++) {
+      const mb = (i < lines.length - 1) ? 16 : 0;
+      linesHTML += (
+        '<div class="ko-text fit-line" data-stage-text="1" style="font-family:' + THEME.fonts.serif + ';font-weight:700;font-size:' + lineFont + 'px;line-height:1.32;color:' + THEME.colors.ink + ';margin-bottom:' + mb + 'px;">' +
+          escapeHtml(lines[i]) +
+        '</div>'
+      );
+    }
+
+    /* Letterpress postcard rising out of the pocket */
+    html += (
+      '<div class="outro-postcard" style="position:absolute;left:84px;top:454px;width:836px;min-height:520px;">' +
+        '<div class="pop-shadow" style="position:absolute;inset:0;background:rgba(34,21,12,0.26);transform:translate(14px, 20px) rotate(-1.5deg);"></div>' +
+        '<div class="cotton-sheet" style="position:absolute;inset:0;background:#FFFDF8;transform:rotate(-1.5deg);border:2.5px solid rgba(90,60,34,0.34);">' +
+          '<div style="position:absolute;inset:16px;border:1.5px dashed rgba(156,74,45,0.34);"></div>' +
+        '</div>' +
+        /* Stamped postmark ornament (pure circles/waves, zero text) */
+        '<svg width="110" height="84" viewBox="0 0 110 84" style="position:absolute;right:34px;top:30px;opacity:0.42">' +
+          '<rect x="52" y="6" width="50" height="62" fill="#F3E5CE" stroke="' + THEME.colors.terracotta + '" stroke-width="2.5" stroke-dasharray="4,3"/>' +
+          '<circle cx="42" cy="42" r="26" fill="none" stroke="' + THEME.colors.terracotta + '" stroke-width="2.2"/>' +
+          '<path d="M4,34 Q18,26 32,34 T60,34" fill="none" stroke="' + THEME.colors.terracotta + '" stroke-width="2"/>' +
+          '<path d="M4,46 Q18,38 32,46 T60,46" fill="none" stroke="' + THEME.colors.terracotta + '" stroke-width="2"/>' +
+        '</svg>' +
+        '<div style="position:relative;padding:96px 56px 96px 56px;">' +
+          linesHTML +
+        '</div>' +
+      '</div>'
+    );
+
+    /* Front diagonal stitched library pocket lip overlapping bottom of postcard (below text!) */
+    html += (
+      '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;left:0;top:0;pointer-events:none">' +
+        '<polygon points="56,1095 960,985 960,1810 56,1810" fill="' + THEME.colors.kraftPaper + '" stroke="rgba(78,50,24,0.40)" stroke-width="2.5"/>' +
+        '<line x1="78" y1="1117" x2="938" y2="1011" stroke="' + THEME.colors.terracotta + '" stroke-width="3.2" stroke-dasharray="10,7"/>' +
+        '<line x1="78" y1="1786" x2="938" y2="1786" stroke="' + THEME.colors.terracotta + '" stroke-width="3.2" stroke-dasharray="10,7"/>' +
+      '</svg>'
+    );
+    return html;
+  }
+
+  /* WIDE 1920x1080 Outro */
+  html += (
+    '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;left:0;top:0;">' +
+      '<rect x="54" y="30" width="1812" height="1004" fill="#E4E8DC" opacity="0.58"/>' +
+      '<polygon points="484,30 532,30 532,232 508,210 484,232" fill="rgba(34,21,12,0.18)" transform="translate(5,6)"/>' +
+      '<polygon points="484,30 532,30 532,232 508,210 484,232" fill="' + THEME.colors.terracotta + '"/>' +
+      '<polygon points="390,620 1530,545 1530,1034 390,1034" fill="#C9AA82" stroke="rgba(78,50,24,0.36)" stroke-width="2.5"/>' +
+    '</svg>'
+  );
+
+  if (scene.small) {
+    html += (
+      '<div style="position:absolute;left:430px;top:222px;z-index:2;">' +
+        '<div class="cotton-sheet" style="position:absolute;inset:0;transform:rotate(-2.0deg);border:2px solid ' + THEME.colors.terracotta + ';"></div>' +
+        '<div style="position:relative;padding:8px 24px 10px 24px;">' +
+          '<div class="ko-text fit-line" data-stage-text="1" style="font-family:' + THEME.fonts.sans + ';font-weight:700;font-size:42px;line-height:1.18;color:' + THEME.colors.terracottaDark + ';">' +
+            escapeHtml(scene.small) +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  let linesHTML = '';
+  for (let i = 0; i < lines.length; i++) {
+    const mb = (i < lines.length - 1) ? 14 : 0;
+    linesHTML += (
+      '<div class="ko-text fit-line" data-stage-text="1" style="font-family:' + THEME.fonts.serif + ';font-weight:700;font-size:' + lineFont + 'px;line-height:1.32;color:' + THEME.colors.ink + ';margin-bottom:' + mb + 'px;">' +
+        escapeHtml(lines[i]) +
+      '</div>'
+    );
+  }
+
+  html += (
+    '<div class="outro-postcard" style="position:absolute;left:440px;top:298px;width:1040px;min-height:440px;">' +
+      '<div class="pop-shadow" style="position:absolute;inset:0;background:rgba(34,21,12,0.26);transform:translate(14px, 20px) rotate(-1.3deg);"></div>' +
+      '<div class="cotton-sheet" style="position:absolute;inset:0;background:#FFFDF8;transform:rotate(-1.3deg);border:2.5px solid rgba(90,60,34,0.34);">' +
+        '<div style="position:absolute;inset:16px;border:1.5px dashed rgba(156,74,45,0.34);"></div>' +
+      '</div>' +
+      '<svg width="110" height="84" viewBox="0 0 110 84" style="position:absolute;right:38px;top:28px;opacity:0.42">' +
+        '<rect x="52" y="6" width="50" height="62" fill="#F3E5CE" stroke="' + THEME.colors.terracotta + '" stroke-width="2.5" stroke-dasharray="4,3"/>' +
+        '<circle cx="42" cy="42" r="26" fill="none" stroke="' + THEME.colors.terracotta + '" stroke-width="2.2"/>' +
+      '</svg>' +
+      '<div style="position:relative;padding:70px 76px 76px 76px;">' +
+        linesHTML +
+      '</div>' +
+    '</div>' +
+    '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;left:0;top:0;pointer-events:none">' +
+      '<polygon points="390,735 1530,655 1530,1034 390,1034" fill="' + THEME.colors.kraftPaper + '" stroke="rgba(78,50,24,0.40)" stroke-width="2.5"/>' +
+      '<line x1="414" y1="756" x2="1506" y2="680" stroke="' + THEME.colors.terracotta + '" stroke-width="3.2" stroke-dasharray="10,7"/>' +
+    '</svg>'
+  );
+  return html;
+}
+
+/* ==========================================================================
+   Main Stage Controller — Deterministic Pure renderAt(t) & STAGE API
+   ========================================================================== */
+(function initPaperStage() {
+  const params = new URLSearchParams(window.location.search);
+  const formatParam = (params.get('format') || 'tall').toLowerCase();
+  const isWide = (formatParam === 'wide');
+  const isTall = !isWide;
+  const playMode = (params.get('play') === '1');
+  const W = isWide ? 1920 : 1080;
+  const H = isWide ? 1080 : 1920;
+
+  /* Apply THEME variables to root element */
+  const rootStyle = document.documentElement.style;
+  const grainUrl = createPaperGrainDataUrl(THEME.seed);
+  rootStyle.setProperty('--grain-url', 'url("' + grainUrl + '")');
+  rootStyle.setProperty('--desk-wood', THEME.colors.deskWood);
+  rootStyle.setProperty('--cream-card', THEME.colors.creamCard);
+  rootStyle.setProperty('--kraft-paper', THEME.colors.kraftPaper);
+  rootStyle.setProperty('--kraft-dark', THEME.colors.kraftDark);
+  rootStyle.setProperty('--ink', THEME.colors.ink);
+  rootStyle.setProperty('--shadow-soft', THEME.colors.shadowSoft);
+  rootStyle.setProperty('--font-sans', THEME.fonts.sans);
+
+  const stageEl = document.getElementById('stage');
+  stageEl.style.width = W + 'px';
+  stageEl.style.height = H + 'px';
+
+  document.getElementById('book-base').innerHTML = buildBookBaseHTML(isTall, W, H);
+
+  /* Ambient warm desk lamp sunbeam + deterministic floating paper dust motes */
+  const sunbeamEl = document.getElementById('sunbeam-layer');
+  sunbeamEl.innerHTML = (
+    '<div id="sunbeam-cone" style="position:absolute;left:-15%;top:-15%;width:130%;height:130%;' +
+      'background:radial-gradient(ellipse at 28% 22%, ' + THEME.colors.sunlight + ' 0%, rgba(255,236,196,0.08) 42%, rgba(34,21,12,0.06) 100%);"></div>'
+  );
+  const sunbeamConeEl = document.getElementById('sunbeam-cone');
+
+  const dustLayerEl = document.getElementById('dust-layer');
+  const dustRng = mulberry32(THEME.seed + 77);
+  const dustMotes = [];
+  let dustHTML = '';
+  for (let i = 0; i < 14; i++) {
+    const dx = Math.round(dustRng() * W);
+    const dy = Math.round(dustRng() * H);
+    const dr = (2.5 + dustRng() * 4.0).toFixed(1);
+    const ph = dustRng() * Math.PI * 2;
+    const sp = 0.35 + dustRng() * 0.45;
+    dustMotes.push({ el: null, x: dx, y: dy, phase: ph, speed: sp });
+    dustHTML += '<div class="dust-mote" style="position:absolute;left:0;top:0;width:' + dr + 'px;height:' + dr + 'px;border-radius:50%;background:rgba(255,244,214,0.34);"></div>';
+  }
+  dustLayerEl.innerHTML = dustHTML;
+  const moteEls = dustLayerEl.querySelectorAll('.dust-mote');
+  for (let i = 0; i < moteEls.length; i++) dustMotes[i].el = moteEls[i];
+
+  /* Physical 4-mode Page Transition Overlay (pure paper graphics, zero text) */
+  const transLayerEl = document.getElementById('transition-layer');
+  transLayerEl.innerHTML = (
+    /* 1. Turning cotton book leaf */
+    '<div id="tr-leaf" style="position:absolute;inset:0;display:none;">' +
+      '<div id="tr-leaf-shadow" style="position:absolute;top:0;bottom:0;width:160px;background:linear-gradient(to right, rgba(28,16,8,0.32), rgba(28,16,8,0));"></div>' +
+      '<div id="tr-leaf-sheet" class="paper-grain" style="position:absolute;top:10px;bottom:24px;left:38px;background:linear-gradient(to right, #DFCDBA 0%, #F5EDE0 24%, #EFE3D1 88%, #D8C4AC 100%);border-right:3px solid rgba(92,64,38,0.35);box-shadow:14px 0 32px rgba(26,14,6,0.28);transform-origin:0 50%;"></div>' +
+    '</div>' +
+    /* 2. V-fold valley crease collapse/pop shadow */
+    '<div id="tr-vfold" style="position:absolute;inset:0;display:none;">' +
+      '<div id="tr-vfold-band" style="position:absolute;left:40px;right:40px;height:220px;background:linear-gradient(to bottom, rgba(44,26,12,0), rgba(44,26,12,0.22) 50%, rgba(255,250,240,0.45) 54%, rgba(44,26,12,0));"></div>' +
+    '</div>' +
+    /* 3. Pull-tab kraft stage wing */
+    '<div id="tr-pull" style="position:absolute;inset:0;display:none;">' +
+      '<div id="tr-pull-curtain" class="paper-grain" style="position:absolute;top:24px;bottom:34px;left:38px;background:' + THEME.colors.kraftPaper + ';border-right:4px solid ' + THEME.colors.terracotta + ';box-shadow:12px 0 26px rgba(28,15,6,0.26);">' +
+        '<div style="position:absolute;right:-44px;top:46%;width:48px;height:110px;background:' + THEME.colors.terracotta + ';border-radius:0 12px 12px 0;"></div>' +
+      '</div>' +
+    '</div>' +
+    /* 4. Endpaper bundle close */
+    '<div id="tr-pocket" style="position:absolute;inset:0;display:none;">' +
+      '<div id="tr-pocket-bundle" class="paper-grain" style="position:absolute;top:12px;bottom:26px;left:38px;background:linear-gradient(to right, #D8C5AD 0%, #EDE1CF 14%, #E3E8DC 100%);border-right:6px double rgba(82,56,34,0.42);box-shadow:18px 0 36px rgba(24,13,5,0.32);"></div>' +
+    '</div>'
+  );
+
+  const trLeaf = document.getElementById('tr-leaf');
+  const trLeafSheet = document.getElementById('tr-leaf-sheet');
+  const trLeafShadow = document.getElementById('tr-leaf-shadow');
+  const trVfold = document.getElementById('tr-vfold');
+  const trVfoldBand = document.getElementById('tr-vfold-band');
+  const trPull = document.getElementById('tr-pull');
+  const trPullCurtain = document.getElementById('tr-pull-curtain');
+  const trPocket = document.getElementById('tr-pocket');
+  const trPocketBundle = document.getElementById('tr-pocket-bundle');
+
+  let previewScale = 1;
+  function updatePreviewFit() {
+    if (!playMode) {
+      previewScale = 1;
+      stageEl.style.left = '0px';
+      stageEl.style.top = '0px';
+      stageEl.style.transform = 'none';
+      return;
+    }
+    const vw = window.innerWidth || W;
+    const vh = window.innerHeight || H;
+    previewScale = Math.min(vw / W, vh / H);
+    const ox = Math.round((vw - W * previewScale) * 0.5);
+    const oy = Math.round((vh - H * previewScale) * 0.5);
+    stageEl.style.left = ox + 'px';
+    stageEl.style.top = oy + 'px';
+    stageEl.style.transform = 'scale(' + previewScale + ')';
+  }
+  updatePreviewFit();
+  if (playMode) {
+    window.addEventListener('resize', updatePreviewFit);
+  }
+
+  /* Choose one of 4 distinct pop-up transitions deterministically per cut */
+  function chooseTransitionMode(prevScene, nextScene, nextIdx) {
+    if (nextScene.type === 'outro') return 'endpaper-pocket';
+    if (nextScene.type === 'compare' || nextScene.type === 'quote') return 'pull-tab';
+    if (nextScene.type === 'numbers' || nextScene.type === 'doc' || nextIdx % 3 === 2) return 'v-fold';
+    return 'page-turn';
+  }
+
+  const scenesRoot = document.getElementById('scenes-root');
+  const sceneRecords = [];
+  let totalDuration = 0;
+  let currentT = 0;
+  let activeSceneRecord = null;
+  let manualSeekPaused = false;
+
+  function buildFromVideoData(video) {
+    scenesRoot.innerHTML = '';
+    sceneRecords.length = 0;
+    const rawScenes = (video && Array.isArray(video.scenes)) ? video.scenes : [];
+    let cursor = 0;
+
+    for (let i = 0; i < rawScenes.length; i++) {
+      const s = rawScenes[i];
+      const dur = Math.max(0.5, Number(s.dur) || 3.5);
+      const start = Number(cursor.toFixed(4));
+      const end = Number((cursor + dur).toFixed(4));
+      cursor = end;
+
+      const el = document.createElement('div');
+      el.className = 'scene scene-' + (s.type || 'say');
+      el.dataset.sceneId = s.id || ('s' + i);
+
+      let inner = '';
+      switch (s.type) {
+        case 'hook':    inner = buildHookScene(s, isTall, W, H); break;
+        case 'quote':   inner = buildQuoteScene(s, isTall, W, H); break;
+        case 'compare': inner = buildCompareScene(s, isTall, W, H); break;
+        case 'steps':   inner = buildStepsScene(s, isTall, W, H); break;
+        case 'doc':     inner = buildDocScene(s, isTall, W, H); break;
+        case 'numbers': inner = buildNumbersScene(s, isTall, W, H); break;
+        case 'outro':   inner = buildOutroScene(s, isTall, W, H); break;
+        case 'say':
+        default:        inner = buildSayScene(s, isTall, W, H, i); break;
+      }
+      el.innerHTML = inner;
+      scenesRoot.appendChild(el);
+
+      const prevRaw = i > 0 ? rawScenes[i - 1] : null;
+      const trIn = i === 0 ? 'none' : chooseTransitionMode(prevRaw, s, i);
+
+      sceneRecords.push({
+        index: i,
+        id: s.id || ('s' + i),
+        type: s.type || 'say',
+        raw: s,
+        start: start,
+        end: end,
+        dur: dur,
+        trIn: trIn,
+        trOut: 'none',
+        el: el,
+        textNodes: Array.from(el.querySelectorAll('[data-stage-text="1"]')),
+        videos: Array.from(el.querySelectorAll('video')),
+        /* Cached sub-elements for zero-DOM-query fast seek(t) */
+        hookHero: el.querySelector('.hook-hero-standee'),
+        hookBack: el.querySelector('.hook-back-standee'),
+        hookWingL: el.querySelector('.hook-wing-left'),
+        hookWingR: el.querySelector('.hook-wing-right'),
+        dioramaFlags: el.querySelector('.diorama-flags'),
+        dioramaLoupe: el.querySelector('.diorama-loupe'),
+        scenicStandees: Array.from(el.querySelectorAll('.scenic-standee')),
+        popShadows: Array.from(el.querySelectorAll('.pop-shadow, .standee-shadow, .step-shadow')),
+        compareItems: Array.from(el.querySelectorAll('.compare-item')),
+        compareSpotlight: el.querySelector('.compare-spotlight'),
+        stepStations: Array.from(el.querySelectorAll('.step-station')),
+        stepCourier: el.querySelector('.step-courier'),
+        docRows: Array.from(el.querySelectorAll('.doc-row')),
+        accordionPillars: Array.from(el.querySelectorAll('.accordion-pillar')),
+        numbersDeck: el.querySelector('.numbers-deck'),
+        quoteWhoTag: el.querySelector('.quote-who-tag'),
+        outroPostcard: el.querySelector('.outro-postcard')
+      });
+    }
+
+    for (let i = 0; i < sceneRecords.length - 1; i++) {
+      sceneRecords[i].trOut = sceneRecords[i + 1].trIn;
+    }
+
+    totalDuration = Number(cursor.toFixed(4));
+  }
+
+  /* Render transition overlay across boundary [end - outDur, nextStart + inDur] */
+  function renderTransitionOverlay(mode, progress) {
+    trLeaf.style.display = 'none';
+    trVfold.style.display = 'none';
+    trPull.style.display = 'none';
+    trPocket.style.display = 'none';
+
+    if (!mode || mode === 'none' || progress <= 0.001 || progress >= 0.999) return;
+
+    const e = easeInOutCubic(progress);
+    const maxW = W - 76;
+
+    if (mode === 'page-turn') {
+      trLeaf.style.display = 'block';
+      /* Page sweeps from full right across to left spine */
+      const sweep = 1 - e;
+      const wPx = Math.max(0, Math.round(maxW * Math.sin(progress * Math.PI) * 0.92 + maxW * (progress < 0.5 ? progress * 0.6 : (1 - progress) * 0.6)));
+      const clampedW = clamp(wPx, 0, maxW);
+      const opacity = progress < 0.82 ? 1 : (1 - (progress - 0.82) / 0.18);
+      trLeaf.style.opacity = opacity.toFixed(3);
+      trLeafSheet.style.width = clampedW + 'px';
+      trLeafShadow.style.left = (38 + clampedW) + 'px';
+      trLeafShadow.style.opacity = (Math.sin(progress * Math.PI) * 0.95).toFixed(3);
+      void sweep;
+    } else if (mode === 'v-fold') {
+      trVfold.style.display = 'block';
+      const pulse = Math.sin(progress * Math.PI);
+      const cy = isTall ? 880 : 510;
+      trVfold.style.opacity = pulse.toFixed(3);
+      trVfoldBand.style.top = Math.round(cy - 110) + 'px';
+      trVfoldBand.style.transform = 'scaleY(' + (0.4 + 0.9 * pulse).toFixed(3) + ')';
+    } else if (mode === 'pull-tab') {
+      trPull.style.display = 'block';
+      const pulse = Math.sin(progress * Math.PI);
+      const cw = Math.round(maxW * 0.88 * Math.pow(pulse, 0.75));
+      trPull.style.opacity = (progress < 0.88 ? 1 : (1 - (progress - 0.88) / 0.12)).toFixed(3);
+      trPullCurtain.style.width = cw + 'px';
+    } else if (mode === 'endpaper-pocket') {
+      trPocket.style.display = 'block';
+      const pulse = Math.sin(progress * Math.PI);
+      const bw = Math.round(maxW * 0.94 * pulse);
+      trPocket.style.opacity = (progress < 0.86 ? 1 : (1 - (progress - 0.86) / 0.14)).toFixed(3);
+      trPocketBundle.style.width = bw + 'px';
+    }
+  }
+
+  /* Pure stateless scene animation at timestamp t */
+  function renderAt(rawT) {
+    const t = clamp(Number(rawT) || 0, 0, totalDuration);
+    currentT = t;
+
+    /* Global ambient desk-lamp light drift & dust motes */
+    const wave = Math.sin(t * THEME.motion.lightDriftSpeed);
+    const wave2 = Math.cos(t * THEME.motion.lightDriftSpeed * 0.73);
+    sunbeamConeEl.style.transform = 'translate(' + (wave * 28).toFixed(2) + 'px, ' + (wave2 * 18).toFixed(2) + 'px)';
+
+    for (let i = 0; i < dustMotes.length; i++) {
+      const m = dustMotes[i];
+      const mx = m.x + Math.sin(t * m.speed + m.phase) * 26;
+      const my = m.y + Math.cos(t * m.speed * 0.8 + m.phase) * 20;
+      const mo = 0.18 + 0.22 * (0.5 + 0.5 * Math.sin(t * m.speed * 1.4 + m.phase));
+      m.el.style.transform = 'translate(' + mx.toFixed(1) + 'px, ' + my.toFixed(1) + 'px)';
+      m.el.style.opacity = mo.toFixed(3);
+    }
+
+    if (sceneRecords.length === 0) return;
+
+    /* Locate active scene */
+    let idx = sceneRecords.length - 1;
+    for (let i = 0; i < sceneRecords.length; i++) {
+      if (t >= sceneRecords[i].start && t < sceneRecords[i].end) {
+        idx = i;
+        break;
+      }
+    }
+
+    for (let i = 0; i < sceneRecords.length; i++) {
+      if (i !== idx) {
+        sceneRecords[i].el.style.display = 'none';
+        sceneRecords[i].el.style.opacity = '0';
+      }
+    }
+
+    const rec = sceneRecords[idx];
+    activeSceneRecord = rec;
+    rec.el.style.display = 'block';
+
+    const localT = clamp(t - rec.start, 0, rec.dur);
+    const remT = clamp(rec.end - t, 0, rec.dur);
+    const inDur = THEME.motion.inDuration;
+    const outDur = THEME.motion.outDuration;
+    const isFirst = (idx === 0);
+    const isLast = (idx === sceneRecords.length - 1);
+
+    /* Sync any embedded <video> elements */
+    for (let v = 0; v < rec.videos.length; v++) {
+      const vid = rec.videos[v];
+      if (vid.readyState >= 1 && Math.abs(vid.currentTime - localT) > 0.04) {
+        try { vid.currentTime = localT; } catch (_) {}
+      }
+    }
+
+    /* Compute inward-only fold/unfold envelope (keeps all text strictly inside safe zone!) */
+    let sceneOpacity = 1;
+    let sceneTransform = 'none';
+    let overlayMode = 'none';
+    let overlayProg = 0;
+
+    if (!isFirst && localT < inDur) {
+      const uIn = clamp(localT / inDur, 0, 1);
+      const eIn = easeOutBack(uIn);
+      /* Primary text already >= 0.45 at localT=0 so empty-text gap across cut is <= 0.02s */
+      sceneOpacity = clamp(0.45 + 0.55 * easeOutCubic(clamp(localT / 0.16, 0, 1)), 0, 1);
+      const sx = lerp(0.92, 1, eIn);
+      const sy = lerp(0.94, 1, eIn);
+      const originX = isTall ? '76px' : '860px';
+      const originY = isTall ? '860px' : '540px';
+      rec.el.style.transformOrigin = originX + ' ' + originY;
+      sceneTransform = 'scale(' + sx.toFixed(4) + ', ' + sy.toFixed(4) + ')';
+      overlayMode = rec.trIn;
+      overlayProg = (outDur + localT) / (outDur + inDur);
+    } else if (!isLast && remT < outDur) {
+      const uOut = clamp(1 - remT / outDur, 0, 1);
+      const eOut = easeInCubic(uOut);
+      /* Outgoing text stays visible until final 0.02s before cut */
+      sceneOpacity = remT <= 0.02 ? 0 : clamp(1 - easeInCubic(clamp((outDur - remT) / (outDur - 0.02), 0, 1)), 0, 1);
+      const sx = lerp(1, 0.90, eOut);
+      const sy = lerp(1, 0.93, eOut);
+      const originX = isTall ? '76px' : '860px';
+      const originY = isTall ? '860px' : '540px';
+      rec.el.style.transformOrigin = originX + ' ' + originY;
+      sceneTransform = 'scale(' + sx.toFixed(4) + ', ' + sy.toFixed(4) + ')';
+      overlayMode = rec.trOut;
+      overlayProg = (outDur - remT) / (outDur + inDur);
+    } else {
+      rec.el.style.transformOrigin = '50% 50%';
+    }
+
+    rec.el.style.opacity = sceneOpacity.toFixed(4);
+    rec.el.style.transform = sceneTransform;
+    renderTransitionOverlay(overlayMode, overlayProg);
+
+    /* Subtle cast shadow sway reacting to ambient desk lamp (zero effect on text coordinates!) */
+    const shX = (10 + wave * 4.5).toFixed(2);
+    const shY = (15 + wave2 * 3.5).toFixed(2);
+    for (let s = 0; s < rec.popShadows.length; s++) {
+      const sh = rec.popShadows[s];
+      if (sh.classList.contains('standee-shadow')) {
+        sh.style.transform = 'translate(' + (wave * 4).toFixed(2) + 'px, ' + (wave2 * 3).toFixed(2) + 'px) skewX(' + (-5 + wave * 1.5).toFixed(2) + 'deg)';
+      } else {
+        sh.style.transform = 'translate(' + shX + 'px, ' + shY + 'px)';
+      }
+    }
+
+    /* Scene-specific physical pop-up storytelling motion (text remains 100% stationary!) */
+    if (rec.type === 'hook') {
+      /* t=0 already shows full headline & core visual; 0..1.25s unfolds theatrical 3D depth */
+      const uOpen = isFirst ? clamp(localT / THEME.motion.hookOpenDuration, 0, 1) : 1;
+      const eOpen = easeOutBack(uOpen);
+      const breathe = Math.sin(localT * 1.1) * 4;
+
+      if (rec.hookWingL) {
+        rec.hookWingL.style.transform = 'translateX(' + (-(eOpen * 34)).toFixed(1) + 'px)';
+      }
+      if (rec.hookWingR) {
+        rec.hookWingR.style.transform = 'translateX(' + (eOpen * 38).toFixed(1) + 'px)';
+      }
+      if (rec.hookHero) {
+        const baseTilt = Number(rec.hookHero.dataset.baseTilt || 1.6);
+        const curTilt = lerp(baseTilt - 5.5, baseTilt, eOpen) + Math.sin(localT * 0.9) * 0.35;
+        const sc = lerp(0.89, 1.0, eOpen);
+        const tx = lerp(-36, 0, eOpen);
+        const ty = lerp(26, 0, eOpen) + breathe * 0.6;
+        rec.hookHero.style.transform = 'translate(' + tx.toFixed(1) + 'px, ' + ty.toFixed(1) + 'px) rotate(' + curTilt.toFixed(2) + 'deg) scale(' + sc.toFixed(3) + ')';
+      }
+      if (rec.hookBack) {
+        const baseTilt = Number(rec.hookBack.dataset.baseTilt || -4.2);
+        const tx = lerp(18, 0, eOpen);
+        rec.hookBack.style.transform = 'translate(' + tx.toFixed(1) + 'px, ' + (-breathe * 0.5).toFixed(1) + 'px) rotate(' + baseTilt.toFixed(2) + 'deg)';
+      }
+      if (rec.dioramaFlags) {
+        rec.dioramaFlags.style.transform = 'translateX(' + lerp(-46, 0, eOpen).toFixed(1) + 'px)';
+      }
+      if (rec.dioramaLoupe) {
+        const lRot = 12 + lerp(-16, 0, eOpen) + Math.sin(localT * 1.2) * 2.2;
+        rec.dioramaLoupe.style.transform = 'translate(' + (472 + lerp(28, 0, eOpen)).toFixed(1) + 'px, ' + (330 + breathe).toFixed(1) + 'px) rotate(' + lRot.toFixed(2) + 'deg)';
+      }
+    }
+
+    if (rec.type === 'say') {
+      for (let i = 0; i < rec.scenicStandees.length; i++) {
+        const st = rec.scenicStandees[i];
+        const baseTilt = Number(st.dataset.baseTilt || 0);
+        const uRise = clamp((localT - i * 0.06) / 0.48, 0, 1);
+        const eRise = easeOutBack(uRise);
+        const floatY = Math.sin(localT * 1.15 + i) * 4.5;
+        const rot = baseTilt + Math.sin(localT * 0.85 + i) * 0.4;
+        const sc = lerp(0.92, 1.0, eRise);
+        st.style.transform = 'translateY(' + (lerp(22, 0, eRise) + floatY).toFixed(1) + 'px) rotate(' + rot.toFixed(2) + 'deg) scale(' + sc.toFixed(3) + ')';
+      }
+    }
+
+    if (rec.type === 'compare' && rec.compareItems.length > 0) {
+      const n = rec.compareItems.length;
+      /* Spotlight & standee lift steps through 0 .. n-1 across reading window */
+      const readSpan = Math.max(0.8, rec.dur - 0.8);
+      const prog = clamp((localT - 0.35) / readSpan, 0, 0.999);
+      const focusFloat = prog * n;
+      const focusIdx = clamp(Math.floor(focusFloat), 0, n - 1);
+
+      let spotX = W * 0.5;
+      let spotY = H * 0.55;
+      for (let i = 0; i < n; i++) {
+        const itemEl = rec.compareItems[i];
+        const standee = itemEl.querySelector('.compare-standee');
+        const cx = Number(itemEl.dataset.cx || 0);
+        const cy = Number(itemEl.dataset.cy || 0);
+        if (i === focusIdx) {
+          spotX = cx;
+          spotY = cy;
+        }
+        if (standee) {
+          const baseTilt = Number(standee.dataset.baseTilt || 0);
+          const activePulse = (i === focusIdx) ? 1 : 0;
+          const liftY = activePulse ? -8 : 0;
+          const sc = activePulse ? 1.028 : 1.0;
+          standee.style.transform = 'translateY(' + liftY + 'px) rotate(' + baseTilt.toFixed(2) + 'deg) scale(' + sc.toFixed(3) + ')';
+        }
+      }
+      if (rec.compareSpotlight) {
+        rec.compareSpotlight.style.left = Math.round(spotX - 210) + 'px';
+        rec.compareSpotlight.style.top = Math.round(spotY - 260) + 'px';
+      }
+    }
+
+    if (rec.type === 'steps' && rec.stepCourier) {
+      const centers = JSON.parse(rec.stepCourier.dataset.centers || '[]');
+      if (centers.length > 0) {
+        const span = Math.max(0.8, rec.dur - 1.0);
+        const u = clamp((localT - 0.38) / span, 0, 1) * (centers.length - 1);
+        const i0 = Math.floor(u);
+        const i1 = Math.min(centers.length - 1, i0 + 1);
+        const f = easeInOutCubic(u - i0);
+        const cx = lerp(centers[i0].x, centers[i1].x, f);
+        const cy = lerp(centers[i0].y, centers[i1].y, f);
+        rec.stepCourier.style.transform = 'translate(' + cx.toFixed(1) + 'px, ' + cy.toFixed(1) + 'px)';
+      }
+    }
+
+    if (rec.type === 'doc') {
+      /* Sweep amber vellum highlight & vermilion colored-pencil underline across hot row */
+      const uHot = easeOutCubic(clamp((localT - 0.42) / 0.85, 0, 1));
+      for (let i = 0; i < rec.docRows.length; i++) {
+        const row = rec.docRows[i];
+        if (row.dataset.hot === '1') {
+          const strip = row.querySelector('.doc-hot-strip');
+          const line = row.querySelector('.doc-hot-underline');
+          const flag = row.querySelector('.doc-hot-flag');
+          if (strip) strip.style.transform = 'scaleX(' + (0.15 + 0.85 * uHot).toFixed(3) + ')';
+          if (line) line.style.transform = 'scaleX(' + uHot.toFixed(3) + ')';
+          if (flag) flag.style.transform = 'translateX(' + lerp(-16, 0, uHot).toFixed(1) + 'px)';
+        }
+      }
+    }
+
+    if (rec.type === 'numbers') {
+      /* Accordion pleats spring upward from floor without moving stationary text plaques */
+      const uRise = easeOutBack(clamp(localT / 0.92, 0, 1));
+      for (let i = 0; i < rec.accordionPillars.length; i++) {
+        const p = rec.accordionPillars[i];
+        const scY = lerp(0.25, 1.0, uRise);
+        p.style.transform = 'scaleY(' + scY.toFixed(3) + ')';
+      }
+      if (rec.numbersDeck) {
+        const sc = lerp(0.84, 1.0, uRise);
+        rec.numbersDeck.style.transform = 'scale(' + sc.toFixed(3) + ')';
+      }
+    }
+
+    if (rec.type === 'outro' && rec.outroPostcard) {
+      /* Settle postcard completely by 0.36s so text stays stationary for entire reading phase */
+      const uPull = easeOutCubic(clamp(localT / 0.36, 0, 1));
+      const dy = lerp(34, 0, uPull);
+      rec.outroPostcard.style.transform = 'translateY(' + dy.toFixed(1) + 'px)';
+    }
+  }
+
+  /* Compute effective opacity up the ancestor chain */
+  function isEffectivelyVisible(el) {
+    let cur = el;
+    let op = 1;
+    while (cur && cur !== stageEl) {
+      const st = window.getComputedStyle(cur);
+      if (st.display === 'none' || st.visibility === 'hidden') return false;
+      op *= parseFloat(st.opacity || '1');
+      if (op <= 0.15) return false;
+      cur = cur.parentElement;
+    }
+    return op > 0.15;
+  }
+
+  /* Measure every visible text bounding rectangle in stage screen pixels */
+  function measureTextsAt(t) {
+    if (typeof t === 'number' && !Number.isNaN(t) && Math.abs(t - currentT) > 1e-6) {
+      renderAt(t);
+    }
+    if (!activeSceneRecord) return [];
+
+    const stageRect = stageEl.getBoundingClientRect();
+    const invScale = 1 / (previewScale || 1);
+    const out = [];
+    const nodes = activeSceneRecord.textNodes;
+
+    for (let i = 0; i < nodes.length; i++) {
+      const node = nodes[i];
+      const txt = (node.textContent || '').replace(/\r/g, '');
+      if (!txt.trim()) continue;
+      if (!isEffectivelyVisible(node)) continue;
+
+      const r = node.getBoundingClientRect();
+      const x = (r.left - stageRect.left) * invScale;
+      const y = (r.top - stageRect.top) * invScale;
+      const w = r.width * invScale;
+      const h = r.height * invScale;
+      if (w <= 0.5 || h <= 0.5) continue;
+
+      out.push({
+        text: txt,
+        x: Math.round(x * 100) / 100,
+        y: Math.round(y * 100) / 100,
+        w: Math.round(w * 100) / 100,
+        h: Math.round(h * 100) / 100
+      });
+    }
+    return out;
+  }
+
+  /* Build synchronously if window.VIDEO was loaded via parser script */
+  if (window.VIDEO) {
+    buildFromVideoData(window.VIDEO);
+  }
+
+  const stageAPI = {
+    name: THEME.name,
+    fps: THEME.fps,
+    width: W,
+    height: H,
+    duration: totalDuration,
+    scenes: sceneRecords.map(function (r) {
+      return { id: r.id, type: r.type, start: r.start, end: r.end };
+    }),
+    ready: null,
+    seek: function (t) {
+      manualSeekPaused = true;
+      renderAt(t);
+      return Promise.resolve();
+    },
+    texts: function (t) {
+      return measureTextsAt(t);
+    }
+  };
+
+  /* Preload all fonts and decode all media before resolving STAGE.ready */
+  stageAPI.ready = (async function prepareAllAssets() {
+    if (!window.VIDEO) {
+      await new Promise(function (resolve, reject) {
+        const sc = document.createElement('script');
+        sc.src = 'data/' + encodeURIComponent(window.__DATA_NAME__ || 'story') + '.js';
+        sc.onload = resolve;
+        sc.onerror = reject;
+        document.head.appendChild(sc);
+      });
+      buildFromVideoData(window.VIDEO);
+      stageAPI.duration = totalDuration;
+      stageAPI.scenes = sceneRecords.map(function (r) {
+        return { id: r.id, type: r.type, start: r.start, end: r.end };
+      });
+    }
+
+    if (document.fonts && document.fonts.load) {
+      const fontSpecs = [
+        '400 48px "GowunBatang"',
+        '700 60px "GowunBatang"',
+        '400 48px "GowunDodum"',
+        '700 64px "Gaegu"',
+        '400 48px "IBMPlexSansKR"',
+        '700 52px "IBMPlexSansKR"',
+        '400 112px "SongMyung"',
+        '400 42px "NanumGothicCoding"'
+      ];
+      await Promise.all(fontSpecs.map(function (spec) {
+        return document.fonts.load(spec).catch(function () {});
+      }));
+      await document.fonts.ready;
+    }
+
+    const imgs = Array.from(scenesRoot.querySelectorAll('img'));
+    await Promise.all(imgs.map(function (img) {
+      return new Promise(function (resolve) {
+        if (img.complete && img.naturalWidth > 0) {
+          if (img.decode) {
+            img.decode().then(resolve, resolve);
+          } else {
+            resolve();
+          }
+          return;
+        }
+        img.onload = function () {
+          if (img.decode) {
+            img.decode().then(resolve, resolve);
+          } else {
+            resolve();
+          }
+        };
+        img.onerror = function () { resolve(); };
+      });
+    }));
+
+    const vids = Array.from(scenesRoot.querySelectorAll('video'));
+    await Promise.all(vids.map(function (vid) {
+      return new Promise(function (resolve) {
+        if (vid.readyState >= 2) { resolve(); return; }
+        vid.onloadeddata = function () { resolve(); };
+        vid.onerror = function () { resolve(); };
+      });
+    }));
+
+    renderAt(0);
+
+    if (playMode) {
+      let startTs = null;
+      function tick(ts) {
+        if (manualSeekPaused) return;
+        if (startTs === null) startTs = ts;
+        const elapsed = ((ts - startTs) / 1000) % Math.max(0.1, totalDuration);
+        renderAt(elapsed);
+        window.requestAnimationFrame(tick);
+      }
+      window.requestAnimationFrame(tick);
+    }
+  })();
+
+  window.STAGE = stageAPI;
+  if (sceneRecords.length > 0) {
+    renderAt(0);
+  }
+})();
+</script>
+</body>
+</html>

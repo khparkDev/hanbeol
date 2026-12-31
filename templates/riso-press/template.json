@@ -1,0 +1,17 @@
+{
+  "name": "Riso Press",
+  "about": "two-ink printed manual; for how to do something",
+  "fits": {
+    "steps": 1,
+    "doc": 1,
+    "numbers": 0.5,
+    "compare": 0.5,
+    "talk": 0.4,
+    "picture": 0.2,
+    "quote": 0.2
+  },
+  "sound": {
+    "mood": "bright",
+    "cut": "print"
+  }
+}

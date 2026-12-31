@@ -1,0 +1,17 @@
+{
+  "name": "Woodblock",
+  "about": "big type that acts; for numbers and claims",
+  "fits": {
+    "numbers": 1,
+    "talk": 0.7,
+    "quote": 0.6,
+    "steps": 0.5,
+    "doc": 0.4,
+    "compare": 0.2,
+    "picture": 0.1
+  },
+  "sound": {
+    "mood": "drive",
+    "cut": "stamp"
+  }
+}

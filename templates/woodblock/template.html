@@ -1,0 +1,2610 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Woodblock — Typographic Poster Stage</title>
+<script>
+// Load requested script data synchronously so window.VIDEO is ready on parse.
+(function () {
+  var params = new URLSearchParams(window.location.search);
+  var raw = params.get('data') || 'howto';
+  var safeName = /^[a-zA-Z0-9_-]+$/.test(raw) ? raw : 'howto';
+  window.__STAGE_PARAMS__ = {
+    data: safeName,
+    format: params.get('format') === 'wide' ? 'wide' : 'tall',
+    play: params.get('play') === '1'
+  };
+  if (!window.VIDEO) {
+    document.write('<script src="./data/' + encodeURIComponent(safeName) + '.js"><\/script>');
+  }
+})();
+</script>
+<style>
+@font-face {
+  font-family: 'BlackHanSans';
+  src: url('./fonts/BlackHanSans-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'DoHyeon';
+  src: url('./fonts/DoHyeon-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'IBMPlexKR';
+  src: url('./fonts/IBMPlexSansKR-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'IBMPlexKR';
+  src: url('./fonts/IBMPlexSansKR-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'SongMyung';
+  src: url('./fonts/SongMyung-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'GowunBatang';
+  src: url('./fonts/GowunBatang-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'GowunBatang';
+  src: url('./fonts/GowunBatang-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'NanumCoding';
+  src: url('./fonts/NanumGothicCoding-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  animation: none !important;
+  transition: none !important;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0d0c0b;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
+}
+
+body.play-mode {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#stage {
+  position: relative;
+  overflow: hidden;
+  transform-origin: 0 0;
+  user-select: none;
+  font-family: var(--font-body);
+}
+
+body.play-mode #stage {
+  transform-origin: center center;
+}
+
+/* Korean word integrity everywhere */
+.kr-text {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+.scene-layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: none;
+  will-change: transform, clip-path;
+}
+
+.scene-bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Safe typographic chase window (enforces YouTube Shorts safe margins in tall) */
+.chase-window {
+  position: absolute;
+  overflow: hidden;
+  z-index: 5;
+}
+
+.chase-inner {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+/* Tactile paper grain & slow raking studio light */
+#grain-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  background-repeat: repeat;
+  opacity: 0.14;
+  mix-blend-mode: multiply;
+}
+
+#light-overlay {
+  position: absolute;
+  left: -25%;
+  top: -25%;
+  width: 150%;
+  height: 150%;
+  z-index: 29;
+  pointer-events: none;
+  background: linear-gradient(
+    118deg,
+    rgba(255, 248, 230, 0.00) 20%,
+    rgba(255, 248, 230, 0.085) 48%,
+    rgba(20, 18, 15, 0.065) 78%
+  );
+  will-change: transform;
+}
+
+#blade-overlay, #blade-overlay-2 {
+  position: absolute;
+  z-index: 25;
+  pointer-events: none;
+  display: none;
+  background: #141311;
+}
+
+/* Press stamp label */
+.stamp-slug {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 20px 6px 20px;
+  font-family: var(--font-stamp);
+  line-height: 1.08;
+  letter-spacing: 0.02em;
+  width: fit-content;
+  max-width: 100%;
+}
+
+/* Heavy & thin brass printer rules */
+.brass-rule-heavy {
+  width: 100%;
+  height: 8px;
+  flex-shrink: 0;
+}
+
+.brass-rule-double {
+  width: 100%;
+  height: 11px;
+  border-top-style: solid;
+  border-top-width: 6px;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+  flex-shrink: 0;
+}
+
+/* Woodcut diagonal trim bar */
+.hatch-bar {
+  flex-shrink: 0;
+  height: 16px;
+  width: 100%;
+}
+
+/* Image proof plates */
+.proof-plate {
+  position: absolute;
+  overflow: hidden;
+  background: #141311;
+}
+
+.proof-plate img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform-origin: center center;
+  will-change: transform;
+  display: block;
+}
+
+/* Hero claim lockup */
+.claim-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+}
+
+.claim-setup {
+  font-family: var(--font-body);
+  font-weight: 700;
+  line-height: 1.30;
+  letter-spacing: -0.025em;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.claim-hero-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  transform-origin: left center;
+  will-change: transform;
+}
+
+.claim-hero-slab {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  will-change: transform;
+}
+
+.claim-hero-text {
+  position: relative;
+  z-index: 2;
+  font-family: var(--font-display);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  display: inline-block;
+}
+
+.claim-tail {
+  font-family: var(--font-display);
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  width: fit-content;
+  max-width: 100%;
+}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="scenes-root"></div>
+  <div id="blade-overlay"></div>
+  <div id="blade-overlay-2"></div>
+  <div id="light-overlay"></div>
+  <div id="grain-overlay"></div>
+</div>
+
+<script>
+// Editable master theme: colors, fonts, and motion speeds in one place.
+const THEME = {
+  name: 'Woodblock',
+  fonts: {
+    display: "'BlackHanSans'",
+    stamp: "'DoHyeon'",
+    body: "'IBMPlexKR'",
+    serif: "'SongMyung'",
+    proof: "'GowunBatang'",
+    mono: "'NanumCoding'"
+  },
+  palettes: {
+    vermilion: {
+      bg: '#D9381E',
+      bgSplit: '#141311',
+      fg: '#F6F1E6',
+      fgSub: '#F6F1E6',
+      blockBg: '#141311',
+      blockFg: '#F2B705',
+      stampBg: '#141311',
+      stampFg: '#F6F1E6',
+      rule: '#141311',
+      ruleMuted: 'rgba(20, 19, 17, 0.32)'
+    },
+    paper: {
+      bg: '#F4EFE4',
+      bgSplit: '#E5DCC6',
+      fg: '#141311',
+      fgSub: '#2E2A24',
+      blockBg: '#D9381E',
+      blockFg: '#F7F2E7',
+      stampBg: '#141311',
+      stampFg: '#F4EFE4',
+      rule: '#141311',
+      ruleMuted: 'rgba(20, 19, 17, 0.24)'
+    },
+    carbon: {
+      bg: '#151412',
+      bgSplit: '#23201B',
+      fg: '#F4EFE4',
+      fgSub: '#D6CEBE',
+      blockBg: '#E8AD1F',
+      blockFg: '#141311',
+      stampBg: '#D9381E',
+      stampFg: '#F7F2E7',
+      rule: '#F4EFE4',
+      ruleMuted: 'rgba(244, 239, 228, 0.26)'
+    },
+    prussian: {
+      bg: '#143659',
+      bgSplit: '#0E2640',
+      fg: '#F5F0E5',
+      fgSub: '#D6E2EE',
+      blockBg: '#E8AD1F',
+      blockFg: '#141311',
+      stampBg: '#E8AD1F',
+      stampFg: '#141311',
+      rule: '#F5F0E5',
+      ruleMuted: 'rgba(245, 240, 229, 0.28)'
+    },
+    pine: {
+      bg: '#173B2E',
+      bgSplit: '#0F291F',
+      fg: '#F4EFE4',
+      fgSub: '#D2E2DA',
+      blockBg: '#D9381E',
+      blockFg: '#F7F2E7',
+      stampBg: '#D9381E',
+      stampFg: '#F7F2E7',
+      rule: '#F4EFE4',
+      ruleMuted: 'rgba(244, 239, 228, 0.28)'
+    },
+    marigold: {
+      bg: '#E8AD1F',
+      bgSplit: '#141311',
+      fg: '#141311',
+      fgSub: '#29241B',
+      blockBg: '#141311',
+      blockFg: '#F4EFE4',
+      stampBg: '#141311',
+      stampFg: '#F4EFE4',
+      rule: '#141311',
+      ruleMuted: 'rgba(20, 19, 17, 0.28)'
+    },
+    galley: {
+      sheet: '#EAE0C8',
+      ink: '#141311',
+      hotBar: '#E8AD1F',
+      hotRule: '#D9381E',
+      codeSheet: '#141311',
+      codeInk: '#F4EFE4',
+      codeHotBar: '#C82E16'
+    }
+  },
+  speed: {
+    transitionDur: 0.35,   // <= 0.5s requirement; straddles scene cut
+    transLead: 0.18,       // starts 0.18s before cut (leaving end-0.2s intact)
+    transTrail: 0.17,      // finishes 0.17s after cut (done well before 0.5s)
+    hookPushDur: 0.96,     // bold physical lockup push in scene 0 (< 1.5s)
+    stampDur: 0.46,        // internal press lockup duration
+    hotWipeDur: 0.72,      // proofreader ink bar sweep in doc scenes
+    cameraZoom: 0.065,     // slow continuous camera push amplitude
+    cameraPanPx: 22        // slow continuous camera drift in px
+  }
+};
+window.THEME = THEME;
+
+(function () {
+  const PARAMS = window.__STAGE_PARAMS__;
+  const IS_WIDE = PARAMS.format === 'wide';
+  const WIDTH = IS_WIDE ? 1920 : 1080;
+  const HEIGHT = IS_WIDE ? 1080 : 1920;
+
+  // Safe typographic margins (strictly respects YouTube Shorts zones in tall).
+  const SAFE = IS_WIDE
+    ? { left: 78, top: 58, right: 1842, bottom: 1022 }
+    : { left: 56, top: 162, right: 938, bottom: 1566 };
+  SAFE.width = SAFE.right - SAFE.left;
+  SAFE.height = SAFE.bottom - SAFE.top;
+
+  const MIN_BODY_PX = IS_WIDE ? 40 : 52;
+  const MIN_DOC_PX = IS_WIDE ? 30 : 40;
+
+  const stageEl = document.getElementById('stage');
+  const scenesRoot = document.getElementById('scenes-root');
+  const bladeEl = document.getElementById('blade-overlay');
+  const bladeEl2 = document.getElementById('blade-overlay-2');
+  const lightEl = document.getElementById('light-overlay');
+  const grainEl = document.getElementById('grain-overlay');
+
+  stageEl.style.width = WIDTH + 'px';
+  stageEl.style.height = HEIGHT + 'px';
+  stageEl.style.setProperty('--font-display', THEME.fonts.display);
+  stageEl.style.setProperty('--font-stamp', THEME.fonts.stamp);
+  stageEl.style.setProperty('--font-body', THEME.fonts.body);
+  stageEl.style.setProperty('--font-serif', THEME.fonts.serif);
+  stageEl.style.setProperty('--font-proof', THEME.fonts.proof);
+  stageEl.style.setProperty('--font-mono', THEME.fonts.mono);
+
+  if (PARAMS.play) {
+    document.body.classList.add('play-mode');
+    const fitWindow = () => {
+      const s = Math.min(window.innerWidth / WIDTH, window.innerHeight / HEIGHT) * 0.96;
+      stageEl.style.transform = 'scale(' + s.toFixed(5) + ')';
+    };
+    fitWindow();
+    window.addEventListener('resize', fitWindow);
+  }
+
+  // Deterministic Mulberry32 PRNG for paper fiber texture (fixed seed, no Math.random).
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0;
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function buildPaperGrain() {
+    const c = document.createElement('canvas');
+    c.width = 180;
+    c.height = 180;
+    const ctx = c.getContext('2d');
+    const rng = mulberry32(0x54345459);
+    const img = ctx.createImageData(180, 180);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const v = rng() > 0.5 ? 24 : 235;
+      const alpha = Math.floor(rng() * 36);
+      d[i] = v;
+      d[i + 1] = v - 4;
+      d[i + 2] = v - 10;
+      d[i + 3] = alpha;
+    }
+    ctx.putImageData(img, 0, 0);
+    ctx.strokeStyle = 'rgba(20,18,15,0.08)';
+    ctx.lineWidth = 1;
+    for (let k = 0; k < 26; k++) {
+      const x = rng() * 180;
+      const y = rng() * 180;
+      const len = 8 + rng() * 22;
+      const ang = rng() * Math.PI;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+      ctx.stroke();
+    }
+    grainEl.style.backgroundImage = 'url(' + c.toDataURL('image/png') + ')';
+  }
+  buildPaperGrain();
+
+  // Easing helpers: heavy press deceleration without soft floaty fades.
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+  function easePress(p) {
+    const x = clamp(p, 0, 1);
+    return 1 - Math.pow(1 - x, 3.4);
+  }
+  function easeInOutBlade(p) {
+    const x = clamp(p, 0, 1);
+    return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  }
+
+  // Parse VIDEO timeline synchronously.
+  const VIDEO = window.VIDEO || { id: 'empty', title: '', scenes: [] };
+  const rawScenes = Array.isArray(VIDEO.scenes) ? VIDEO.scenes : [];
+  let cursor = 0;
+  const sceneTimeline = rawScenes.map((s, idx) => {
+    const dur = Math.max(0.5, Number(s.dur) || 3.5);
+    const start = Math.round(cursor * 1000) / 1000;
+    const end = Math.round((cursor + dur) * 1000) / 1000;
+    cursor = end;
+    return {
+      index: idx,
+      id: String(s.id || 'scene-' + idx),
+      type: String(s.type || 'say'),
+      start,
+      end,
+      dur,
+      data: s
+    };
+  });
+  const TOTAL_DURATION = cursor;
+
+  // Assign bold per-scene palettes without repeating adjacent backgrounds.
+  const PALETTE_PREFS = {
+    hook: ['vermilion', 'carbon', 'marigold'],
+    say: ['paper', 'carbon', 'prussian', 'pine', 'marigold'],
+    quote: ['pine', 'paper', 'prussian'],
+    compare: ['carbon', 'paper', 'prussian'],
+    steps: ['prussian', 'paper', 'carbon'],
+    doc_prose: ['carbon', 'prussian', 'pine'],
+    doc_code: ['paper', 'marigold', 'prussian'],
+    numbers: ['paper', 'carbon', 'prussian'],
+    outro: ['marigold', 'vermilion', 'carbon']
+  };
+
+  const usedByType = {};
+  let prevPalKey = '';
+  sceneTimeline.forEach((st) => {
+    const keyType = st.type === 'doc' ? (st.data.code ? 'doc_code' : 'doc_prose') : st.type;
+    const prefs = PALETTE_PREFS[keyType] || PALETTE_PREFS.say;
+    const count = usedByType[keyType] || 0;
+    usedByType[keyType] = count + 1;
+    let chosen = prefs[count % prefs.length];
+    if (chosen === prevPalKey) {
+      for (let i = 0; i < prefs.length; i++) {
+        const cand = prefs[(count + i) % prefs.length];
+        if (cand !== prevPalKey) {
+          chosen = cand;
+          break;
+        }
+      }
+    }
+    st.paletteKey = chosen;
+    st.palette = THEME.palettes[chosen];
+    prevPalKey = chosen;
+    // Rotate through 4 distinct physical letterpress transitions.
+    st.transitionType = ['pushX', 'guillotine', 'advanceY', 'splitChase'][(st.index + 3) % 4];
+  });
+
+  // General Korean typographic parser: isolates one hero word/quantifier at whitespace boundaries.
+  const NUM_WORD_RE = /^(첫|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|열한|열두|열세|열네|열다섯|열여섯|열일곱|열여덟|열아홉|스물|스무|스물한|스물두|스물세|스물네|스물다섯|스물여섯|스물일곱|스물여덟|스물아홉|서른|마흔|쉰|백|천|만|\d+)(번|개|군데|줄|장|판|명|일|시간|배|건|가지)?$/u;
+  const COUNTER_PREFIX_RE = /^(번|개|군데|줄|장|판|명|일|시간|배|건|가지)/u;
+  const EMPH_ADV_RE = /^(확|못|꼭|또|더|직접|새로|먼저|나중에|가장|제일)$/u;
+  const LIGHT_END_RE = /(보세요|가세요|올릴게요|타고요|차례예요|나왔고요|입히세요|해줘요)$/u;
+
+  function extractHeroLockup(lines) {
+    const clean = (Array.isArray(lines) ? lines : []).map((l) => String(l || '').trim()).filter(Boolean);
+    if (!clean.length) {
+      return { before: [], hero: '', after: [] };
+    }
+    const tokenized = clean.map((l) => l.split(/\s+/).filter(Boolean));
+
+    // Pass 1: look for quantifier / numeral phrase (prefer later punchline if multiple).
+    let best = null;
+    for (let li = 0; li < tokenized.length; li++) {
+      const toks = tokenized[li];
+      for (let ti = 0; ti < toks.length; ti++) {
+        const w = toks[ti];
+        const hasDigit = /\d/.test(w);
+        const isNumStem = NUM_WORD_RE.test(w);
+        if (hasDigit || isNumStem) {
+          // Avoid treating standalone '만' inside unrelated verbs; NUM_WORD_RE matches exact stem.
+          if (w === '한' && (ti + 1 >= toks.length || !COUNTER_PREFIX_RE.test(toks[ti + 1]))) {
+            continue;
+          }
+          let span = 1;
+          if (ti + 1 < toks.length && COUNTER_PREFIX_RE.test(toks[ti + 1])) {
+            const combined = w + toks[ti + 1];
+            if (combined.length <= 5) span = 2;
+          }
+          best = { li, ti, span, score: 100 + li * 10 };
+        }
+      }
+    }
+
+    // Pass 2: restrictive '-만' or emphatic adverb / punch predicate in final line.
+    if (!best) {
+      for (let li = 0; li < tokenized.length; li++) {
+        const toks = tokenized[li];
+        for (let ti = 0; ti < toks.length; ti++) {
+          const w = toks[ti];
+          if (w.length >= 2 && /만$/.test(w) && !/(지만|다만|만큼)$/.test(w)) {
+            best = { li, ti, span: 1, score: 90 + li * 8 };
+          } else if (EMPH_ADV_RE.test(w)) {
+            if (ti + 1 < toks.length && (w.length + toks[ti + 1].length) <= 5) {
+              best = { li, ti, span: 2, score: 85 + li * 8 };
+            } else if (w.length >= 2) {
+              best = { li, ti, span: 1, score: 78 + li * 8 };
+            }
+          }
+        }
+      }
+    }
+
+    // Pass 3: focal content noun or punch predicate on the punchline.
+    if (!best) {
+      const li = tokenized.length - 1;
+      const toks = tokenized[li];
+      if (toks.length === 1) {
+        best = { li, ti: 0, span: 1, score: 60 };
+      } else if (toks.length >= 2) {
+        const lastTok = toks[toks.length - 1];
+        if (LIGHT_END_RE.test(lastTok)) {
+          best = { li, ti: toks.length - 2, span: 1, score: 65 };
+        } else {
+          best = { li, ti: toks.length - 1, span: 1, score: 65 };
+        }
+      }
+    }
+
+    const before = [];
+    for (let i = 0; i < best.li; i++) before.push(clean[i]);
+    const hToks = tokenized[best.li];
+    const pre = hToks.slice(0, best.ti).join(' ');
+    if (pre) before.push(pre);
+
+    const hero = hToks.slice(best.ti, best.ti + best.span).join(' ');
+    const after = [];
+    const post = hToks.slice(best.ti + best.span).join(' ');
+    if (post) after.push(post);
+    for (let i = best.li + 1; i < clean.length; i++) after.push(clean[i]);
+
+    return { before, hero, after };
+  }
+
+  // DOM creation helpers.
+  function el(tag, className, styles) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (styles) Object.assign(node.style, styles);
+    return node;
+  }
+
+  function textEl(tag, text, className, styles) {
+    const node = el(tag, (className ? className + ' ' : '') + 'kr-text', styles);
+    node.textContent = String(text);
+    node.setAttribute('data-stage-text', '1');
+    return node;
+  }
+
+  function makeHatchStyle(color) {
+    return 'repeating-linear-gradient(-45deg, ' + color + ' 0px, ' + color + ' 6px, transparent 6px, transparent 13px)';
+  }
+
+  function makeRegistrationCorners(container, color, insetPx) {
+    const positions = [
+      { left: insetPx + 'px', top: insetPx + 'px' },
+      { right: insetPx + 'px', top: insetPx + 'px' },
+      { left: insetPx + 'px', bottom: insetPx + 'px' },
+      { right: insetPx + 'px', bottom: insetPx + 'px' }
+    ];
+    positions.forEach((pos) => {
+      const mark = el('div', '', Object.assign({
+        position: 'absolute',
+        width: '22px',
+        height: '22px',
+        pointerEvents: 'none',
+        opacity: '0.55'
+      }, pos));
+      mark.appendChild(el('div', '', {
+        position: 'absolute', left: '0', top: '10px', width: '22px', height: '2px', background: color
+      }));
+      mark.appendChild(el('div', '', {
+        position: 'absolute', left: '10px', top: '0', width: '2px', height: '22px', background: color
+      }));
+      container.appendChild(mark);
+    });
+  }
+
+  // Build hero-word woodblock claim lockup.
+  function buildHeroClaimDom(lines, pal, opts) {
+    const parsed = extractHeroLockup(lines);
+    const wrap = el('div', 'claim-stack', {
+      gap: Math.max(18, opts.gap || 18) + 'px'
+    });
+
+    parsed.before.forEach((lineStr) => {
+      const s = textEl('div', lineStr, 'claim-setup', {
+        fontSize: opts.setupPx + 'px',
+        color: opts.fg || pal.fg
+      });
+      s.dataset.baseSize = String(opts.setupPx);
+      s.dataset.minSize = String(MIN_BODY_PX);
+      wrap.appendChild(s);
+    });
+
+    let heroWrap = null;
+    let heroSlab = null;
+    if (parsed.hero) {
+      heroWrap = el('div', 'claim-hero-wrap', {
+        padding: opts.stamped ? (IS_WIDE ? '12px 26px 8px 26px' : '14px 26px 10px 26px') : '2px 0'
+      });
+      if (opts.stamped) {
+        heroSlab = el('div', 'claim-hero-slab', {
+          background: opts.slabBg || pal.blockBg
+        });
+        heroWrap.appendChild(heroSlab);
+      }
+      const hText = textEl('div', parsed.hero, 'claim-hero-text', {
+        fontSize: opts.heroPx + 'px',
+        color: opts.stamped ? (opts.slabFg || pal.blockFg) : (opts.heroFg || pal.fg)
+      });
+      hText.dataset.baseSize = String(opts.heroPx);
+      hText.dataset.minSize = String(Math.round(MIN_BODY_PX * 1.45));
+      heroWrap.appendChild(hText);
+      wrap.appendChild(heroWrap);
+    }
+
+    let tailNodes = [];
+    parsed.after.forEach((lineStr) => {
+      const t = textEl('div', lineStr, 'claim-tail', {
+        fontSize: opts.tailPx + 'px',
+        color: opts.fg || pal.fg
+      });
+      t.dataset.baseSize = String(opts.tailPx);
+      t.dataset.minSize = String(MIN_BODY_PX);
+      tailNodes.push(t);
+      wrap.appendChild(t);
+    });
+
+    return { root: wrap, heroWrap, heroSlab, tailNodes };
+  }
+
+  // Build compact 1-2 line editorial header (when numbers/steps/compare/doc is the primary focal point).
+  function buildCompactHeaderDom(label, lines, pal, opts) {
+    const header = el('div', '', {
+      display: 'flex',
+      flexDirection: opts.rowMode ? 'row' : 'column',
+      alignItems: opts.rowMode ? 'center' : 'flex-start',
+      justifyContent: opts.rowMode ? 'space-between' : 'flex-start',
+      gap: (opts.gap || 14) + 'px',
+      width: '100%',
+      flexShrink: '0'
+    });
+
+    if (label) {
+      const slug = textEl('div', label, 'stamp-slug', {
+        fontSize: opts.labelPx + 'px',
+        background: pal.stampBg,
+        color: pal.stampFg,
+        flexShrink: '0'
+      });
+      slug.dataset.baseSize = String(opts.labelPx);
+      slug.dataset.minSize = String(MIN_BODY_PX);
+      header.appendChild(slug);
+    }
+
+    const linesCol = el('div', '', {
+      display: 'flex',
+      flexDirection: opts.joinInline ? 'row' : 'column',
+      flexWrap: opts.joinInline ? 'wrap' : 'nowrap',
+      alignItems: 'flex-start',
+      gap: opts.joinInline ? '18px' : '12px',
+      maxWidth: '100%'
+    });
+    (lines || []).forEach((l, idx) => {
+      if (!l) return;
+      const isPunch = idx === lines.length - 1 && lines.length > 1;
+      const lineNode = textEl('div', l, '', {
+        fontFamily: isPunch ? THEME.fonts.display : THEME.fonts.body,
+        fontWeight: isPunch ? '400' : '700',
+        fontSize: (isPunch ? opts.punchPx : opts.linePx) + 'px',
+        lineHeight: '1.28',
+        letterSpacing: '-0.02em',
+        color: pal.fg,
+        width: 'fit-content',
+        maxWidth: '100%'
+      });
+      lineNode.dataset.baseSize = String(isPunch ? opts.punchPx : opts.linePx);
+      lineNode.dataset.minSize = String(MIN_BODY_PX);
+      linesCol.appendChild(lineNode);
+    });
+    header.appendChild(linesCol);
+    return header;
+  }
+
+  // Image asset registry for preloading inside STAGE.ready.
+  const allImageEls = [];
+  function createProofPlate(imgName, borderColor, borderPx, rect) {
+    const plate = el('div', 'proof-plate', {
+      left: rect.x + 'px',
+      top: rect.y + 'px',
+      width: rect.w + 'px',
+      height: rect.h + 'px',
+      border: (borderPx || 4) + 'px solid ' + borderColor
+    });
+    const img = document.createElement('img');
+    img.src = './media/' + imgName;
+    img.alt = '';
+    plate.appendChild(img);
+    allImageEls.push(img);
+    return { plate, img, baseRect: rect };
+  }
+
+  // Scene compilers: separate architectures for TALL (1080x1920) and WIDE (1920x1080).
+  function compileScene(st) {
+    const s = st.data;
+    const pal = st.palette;
+    const layer = el('div', 'scene-layer', { background: pal.bg });
+    const bgLayer = el('div', 'scene-bg');
+    const chaseWin = el('div', 'chase-window', {
+      left: SAFE.left + 'px',
+      top: SAFE.top + 'px',
+      width: SAFE.width + 'px',
+      height: SAFE.height + 'px'
+    });
+    const chaseInner = el('div', 'chase-inner');
+    chaseWin.appendChild(chaseInner);
+    layer.appendChild(bgLayer);
+    layer.appendChild(chaseWin);
+
+    makeRegistrationCorners(bgLayer, pal.rule, IS_WIDE ? 24 : 26);
+
+    // Kinetic scene time-gauge hairline bar along poster edge.
+    const gaugeTrack = el('div', '', {
+      position: 'absolute',
+      left: SAFE.left + 'px',
+      top: (IS_WIDE ? 30 : 134) + 'px',
+      width: SAFE.width + 'px',
+      height: '4px',
+      background: pal.ruleMuted
+    });
+    const gaugeBar = el('div', '', {
+      width: '100%',
+      height: '100%',
+      background: pal.blockBg,
+      transformOrigin: 'left center',
+      transform: 'scaleX(0)'
+    });
+    gaugeTrack.appendChild(gaugeBar);
+    bgLayer.appendChild(gaugeTrack);
+
+    const animHooks = [];
+    const fitTargets = [];
+
+    // -------------------- 1. HOOK --------------------
+    if (st.type === 'hook') {
+      const imgs = Array.isArray(s.images) ? s.images : [];
+      if (!IS_WIDE) {
+        if (imgs.length > 0) {
+          // Tall Hook with 1 or 2+ images: top woodblock lockup + full-bleed stepped press plates.
+          const topBox = el('div', '', {
+            position: 'absolute', left: '0', top: '0', width: '100%', height: '605px',
+            display: 'flex', flexDirection: 'column', justifyContent: 'flex-start', gap: '18px'
+          });
+          if (s.label) {
+            const slug = textEl('div', s.label, 'stamp-slug', {
+              fontSize: '52px', background: pal.stampBg, color: pal.stampFg
+            });
+            topBox.appendChild(slug);
+          }
+          const ruleBar = el('div', 'brass-rule-heavy', { background: pal.rule });
+          topBox.appendChild(ruleBar);
+          const lockup = buildHeroClaimDom(s.lines, pal, {
+            setupPx: 72, heroPx: 156, tailPx: 84, stamped: true, gap: 14
+          });
+          topBox.appendChild(lockup.root);
+          chaseInner.appendChild(topBox);
+          fitTargets.push(topBox);
+
+          const plates = [];
+          if (imgs.length >= 2) {
+            plates.push(createProofPlate(imgs[0], pal.rule, 5, { x: 0, y: 825, w: 526, h: 1095 }));
+            plates.push(createProofPlate(imgs[1], pal.blockBg, 6, { x: 544, y: 775, w: 536, h: 1145 }));
+            bgLayer.appendChild(el('div', '', {
+              position: 'absolute', left: '526px', top: '775px', width: '18px', height: '1145px', background: pal.rule
+            }));
+          } else {
+            plates.push(createProofPlate(imgs[0], pal.rule, 6, { x: 44, y: 785, w: 1036, h: 1135 }));
+          }
+          plates.forEach((p) => bgLayer.appendChild(p.plate));
+
+          animHooks.push((lt, prog) => {
+            const pushP = easePress(lt / THEME.speed.hookPushDur);
+            if (lockup.heroWrap) {
+              const tx = (1 - pushP) * -42;
+              const sc = 0.86 + 0.14 * pushP;
+              lockup.heroWrap.style.transform = 'translate3d(' + tx.toFixed(2) + 'px, 0, 0) scale(' + sc.toFixed(4) + ')';
+            }
+            if (lockup.heroSlab) {
+              lockup.heroSlab.style.transform = 'scaleX(' + (0.78 + 0.22 * pushP).toFixed(4) + ')';
+            }
+            lockup.tailNodes.forEach((tn) => {
+              tn.style.transform = 'translate3d(0, ' + ((1 - pushP) * -14).toFixed(2) + 'px, 0)';
+            });
+            ruleBar.style.transform = 'scaleX(' + (0.65 + 0.35 * pushP).toFixed(4) + ')';
+            ruleBar.style.transformOrigin = 'left center';
+            plates.forEach((p, idx) => {
+              const dir = idx % 2 === 0 ? 1 : -1;
+              const shiftY = (1 - pushP) * 46 * dir;
+              const cam = 1.03 + THEME.speed.cameraZoom * prog + (1 - pushP) * 0.05;
+              const panX = (prog - 0.5) * THEME.speed.cameraPanPx * dir;
+              p.plate.style.transform = 'translate3d(0, ' + shiftY.toFixed(2) + 'px, 0)';
+              p.img.style.transform = 'translate3d(' + panX.toFixed(2) + 'px, 0, 0) scale(' + cam.toFixed(4) + ')';
+            });
+          });
+        } else {
+          // Tall Hook WITHOUT images: monumental split-ink woodblock poster!
+          const splitBlock = el('div', '', {
+            position: 'absolute', left: '0', top: '770px', width: '1080px', height: '1150px',
+            background: pal.bgSplit
+          });
+          const seamHatch = el('div', 'hatch-bar', {
+            position: 'absolute', left: '0', top: '746px', width: '1080px', height: '24px',
+            background: makeHatchStyle(pal.fg)
+          });
+          const lowerRule = el('div', '', {
+            position: 'absolute', left: '56px', top: '1640px', width: '968px', height: '14px',
+            borderTop: '8px solid ' + pal.blockFg, borderBottom: '2px solid ' + pal.blockFg, opacity: '0.75'
+          });
+          bgLayer.appendChild(splitBlock);
+          bgLayer.appendChild(seamHatch);
+          bgLayer.appendChild(lowerRule);
+
+          const parsed = extractHeroLockup(s.lines);
+          const upperZone = el('div', '', {
+            position: 'absolute', left: '0', top: '10px', width: '100%', height: '545px',
+            display: 'flex', flexDirection: 'column', justifyContent: 'space-between'
+          });
+          const upperTop = el('div', '', { display: 'flex', flexDirection: 'column', gap: '20px' });
+          if (s.label) {
+            upperTop.appendChild(textEl('div', s.label, 'stamp-slug', {
+              fontSize: '54px', background: pal.stampBg, color: pal.stampFg
+            }));
+          }
+          upperTop.appendChild(el('div', 'brass-rule-double', { borderColor: pal.rule }));
+          upperZone.appendChild(upperTop);
+
+          const upperBottom = el('div', '', { display: 'flex', flexDirection: 'column', gap: '18px' });
+          parsed.before.forEach((bStr) => {
+            const bNode = textEl('div', bStr, 'claim-setup', {
+              fontSize: '90px', color: pal.fg
+            });
+            bNode.dataset.baseSize = '90';
+            bNode.dataset.minSize = String(MIN_BODY_PX);
+            upperBottom.appendChild(bNode);
+          });
+          upperZone.appendChild(upperBottom);
+          chaseInner.appendChild(upperZone);
+          fitTargets.push(upperZone);
+
+          const lowerZone = el('div', '', {
+            position: 'absolute', left: '0', top: '650px', width: '100%', height: '720px',
+            display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '22px'
+          });
+          let heroNode = null;
+          if (parsed.hero) {
+            heroNode = textEl('div', parsed.hero, 'claim-hero-text', {
+              fontSize: '198px', color: pal.blockFg, background: pal.bg,
+              padding: '16px 30px 10px 30px', width: 'fit-content', maxWidth: '100%'
+            });
+            heroNode.dataset.baseSize = '198';
+            heroNode.dataset.minSize = '96';
+            lowerZone.appendChild(heroNode);
+          }
+          const tailList = [];
+          parsed.after.forEach((aStr) => {
+            const aNode = textEl('div', aStr, 'claim-tail', {
+              fontSize: '96px', color: '#F6F1E6'
+            });
+            aNode.dataset.baseSize = '96';
+            aNode.dataset.minSize = String(MIN_BODY_PX);
+            tailList.push(aNode);
+            lowerZone.appendChild(aNode);
+          });
+          chaseInner.appendChild(lowerZone);
+          fitTargets.push(lowerZone);
+
+          animHooks.push((lt, prog) => {
+            const pushP = easePress(lt / THEME.speed.hookPushDur);
+            splitBlock.style.transform = 'translate3d(0, ' + ((1 - pushP) * 56).toFixed(2) + 'px, 0)';
+            seamHatch.style.transform = 'translate3d(' + ((prog - 0.5) * 36).toFixed(2) + 'px, ' + ((1 - pushP) * 56).toFixed(2) + 'px, 0)';
+            if (heroNode) {
+              const sc = 0.84 + 0.16 * pushP;
+              const tx = (1 - pushP) * -48;
+              heroNode.style.transformOrigin = 'left center';
+              heroNode.style.transform = 'translate3d(' + tx.toFixed(2) + 'px, 0, 0) scale(' + sc.toFixed(4) + ')';
+            }
+            tailList.forEach((tn) => {
+              tn.style.transform = 'translate3d(' + ((1 - pushP) * 38).toFixed(2) + 'px, 0, 0)';
+            });
+          });
+        }
+      } else {
+        // Wide Hook (1920x1080): Horizontal broadsheet architecture.
+        const imgs = Array.isArray(s.images) ? s.images : [];
+        if (imgs.length > 0) {
+          const leftCol = el('div', '', {
+            position: 'absolute', left: '0', top: '20px', width: '955px', height: '920px',
+            display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '24px'
+          });
+          if (s.label) {
+            leftCol.appendChild(textEl('div', s.label, 'stamp-slug', {
+              fontSize: '46px', background: pal.stampBg, color: pal.stampFg
+            }));
+          }
+          leftCol.appendChild(el('div', 'brass-rule-double', { borderColor: pal.rule }));
+          const lockup = buildHeroClaimDom(s.lines, pal, {
+            setupPx: 70, heroPx: 168, tailPx: 82, stamped: true, gap: 16
+          });
+          leftCol.appendChild(lockup.root);
+          leftCol.appendChild(el('div', 'hatch-bar', {
+            background: makeHatchStyle(pal.rule), marginTop: '12px'
+          }));
+          chaseInner.appendChild(leftCol);
+          fitTargets.push(leftCol);
+
+          const plates = [];
+          if (imgs.length >= 2) {
+            plates.push(createProofPlate(imgs[0], pal.rule, 5, { x: 1085, y: 70, w: 400, h: 1010 }));
+            plates.push(createProofPlate(imgs[1], pal.blockBg, 6, { x: 1502, y: 0, w: 418, h: 1010 }));
+          } else {
+            plates.push(createProofPlate(imgs[0], pal.rule, 6, { x: 1110, y: 0, w: 810, h: 1080 }));
+          }
+          plates.forEach((p) => bgLayer.appendChild(p.plate));
+
+          animHooks.push((lt, prog) => {
+            const pushP = easePress(lt / THEME.speed.hookPushDur);
+            if (lockup.heroWrap) {
+              const sc = 0.85 + 0.15 * pushP;
+              lockup.heroWrap.style.transform = 'translate3d(' + ((1 - pushP) * -46).toFixed(2) + 'px, 0, 0) scale(' + sc.toFixed(4) + ')';
+            }
+            plates.forEach((p, idx) => {
+              const dir = idx % 2 === 0 ? 1 : -1;
+              const shiftX = (1 - pushP) * 54;
+              const cam = 1.03 + THEME.speed.cameraZoom * prog;
+              const panY = (prog - 0.5) * THEME.speed.cameraPanPx * dir;
+              p.plate.style.transform = 'translate3d(' + shiftX.toFixed(2) + 'px, 0, 0)';
+              p.img.style.transform = 'translate3d(0, ' + panY.toFixed(2) + 'px, 0) scale(' + cam.toFixed(4) + ')';
+            });
+          });
+        } else {
+          // Wide Hook WITHOUT images: asymmetric vertical split broadsheet.
+          const rightSlab = el('div', '', {
+            position: 'absolute', left: '1020px', top: '0', width: '900px', height: '1080px',
+            background: pal.bgSplit
+          });
+          const vHatch = el('div', '', {
+            position: 'absolute', left: '996px', top: '0', width: '24px', height: '1080px',
+            background: makeHatchStyle(pal.fg)
+          });
+          bgLayer.appendChild(rightSlab);
+          bgLayer.appendChild(vHatch);
+
+          const parsed = extractHeroLockup(s.lines);
+          const leftPane = el('div', '', {
+            position: 'absolute', left: '0', top: '40px', width: '880px', height: '880px',
+            display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '28px'
+          });
+          if (s.label) {
+            leftPane.appendChild(textEl('div', s.label, 'stamp-slug', {
+              fontSize: '46px', background: pal.stampBg, color: pal.stampFg
+            }));
+          }
+          leftPane.appendChild(el('div', 'brass-rule-double', { borderColor: pal.rule }));
+          parsed.before.forEach((bStr) => {
+            const bNode = textEl('div', bStr, 'claim-setup', { fontSize: '82px', color: pal.fg });
+            bNode.dataset.baseSize = '82';
+            bNode.dataset.minSize = String(MIN_BODY_PX);
+            leftPane.appendChild(bNode);
+          });
+          chaseInner.appendChild(leftPane);
+          fitTargets.push(leftPane);
+
+          const rightPane = el('div', '', {
+            position: 'absolute', left: '985px', top: '40px', width: '775px', height: '880px',
+            display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '24px'
+          });
+          let heroNode = null;
+          if (parsed.hero) {
+            heroNode = textEl('div', parsed.hero, 'claim-hero-text', {
+              fontSize: '204px', color: pal.blockFg, background: pal.bg,
+              padding: '14px 30px 10px 30px', width: 'fit-content', maxWidth: '100%'
+            });
+            heroNode.dataset.baseSize = '204';
+            heroNode.dataset.minSize = '90';
+            rightPane.appendChild(heroNode);
+          }
+          parsed.after.forEach((aStr) => {
+            const aNode = textEl('div', aStr, 'claim-tail', { fontSize: '88px', color: '#F6F1E6' });
+            aNode.dataset.baseSize = '88';
+            aNode.dataset.minSize = String(MIN_BODY_PX);
+            rightPane.appendChild(aNode);
+          });
+          chaseInner.appendChild(rightPane);
+          fitTargets.push(rightPane);
+
+          animHooks.push((lt, prog) => {
+            const pushP = easePress(lt / THEME.speed.hookPushDur);
+            rightSlab.style.transform = 'translate3d(' + ((1 - pushP) * 64).toFixed(2) + 'px, 0, 0)';
+            vHatch.style.transform = 'translate3d(' + ((1 - pushP) * 64).toFixed(2) + 'px, ' + ((prog - 0.5) * 30).toFixed(2) + 'px, 0)';
+            if (heroNode) {
+              const sc = 0.84 + 0.16 * pushP;
+              heroNode.style.transformOrigin = 'left center';
+              heroNode.style.transform = 'translate3d(' + ((1 - pushP) * 38).toFixed(2) + 'px, 0, 0) scale(' + sc.toFixed(4) + ')';
+            }
+          });
+        }
+      }
+    }
+
+    // -------------------- 2. SAY --------------------
+    else if (st.type === 'say') {
+      const imgs = Array.isArray(s.images) ? s.images : [];
+      const flipParity = st.index % 2 === 0;
+      if (!IS_WIDE) {
+        if (imgs.length > 0) {
+          // Flip top/bottom plate position on consecutive say scenes so back-to-back scenes contrast.
+          if (!flipParity) {
+            const claimBox = el('div', '', {
+              position: 'absolute', left: '0', top: '8px', width: '100%', height: '575px',
+              display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '16px'
+            });
+            if (s.label) {
+              claimBox.appendChild(textEl('div', s.label, 'stamp-slug', {
+                fontSize: '52px', background: pal.stampBg, color: pal.stampFg
+              }));
+            }
+            const lockup = buildHeroClaimDom(s.lines, pal, {
+              setupPx: 70, heroPx: 146, tailPx: 78, stamped: true, gap: 14
+            });
+            claimBox.appendChild(lockup.root);
+            chaseInner.appendChild(claimBox);
+            fitTargets.push(claimBox);
+
+            const plate = createProofPlate(imgs[0], pal.rule, 6, { x: 56, y: 765, w: 1024, h: 1155 });
+            bgLayer.appendChild(plate.plate);
+
+            animHooks.push((lt, prog) => {
+              const p = easePress(lt / THEME.speed.stampDur);
+              if (lockup.heroWrap) {
+                lockup.heroWrap.style.transform = 'translate3d(' + ((1 - p) * -28).toFixed(2) + 'px, 0, 0) scale(' + (0.9 + 0.1 * p).toFixed(4) + ')';
+              }
+              const cam = 1.02 + THEME.speed.cameraZoom * prog;
+              const panY = (0.5 - prog) * THEME.speed.cameraPanPx;
+              plate.img.style.transform = 'translate3d(0, ' + panY.toFixed(2) + 'px, 0) scale(' + cam.toFixed(4) + ')';
+            });
+          } else {
+            // Plate above (bleeding from top y=0..975), bold claim lockup below inside safe zone (y=995..1560 -> chase top+833..1398).
+            const plate = createProofPlate(imgs[0], pal.rule, 6, { x: 0, y: 0, w: 1024, h: 970 });
+            bgLayer.appendChild(plate.plate);
+
+            const claimBox = el('div', '', {
+              position: 'absolute', left: '0', top: '835px', width: '100%', height: '560px',
+              display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '14px'
+            });
+            if (s.label) {
+              claimBox.appendChild(textEl('div', s.label, 'stamp-slug', {
+                fontSize: '52px', background: pal.stampBg, color: pal.stampFg
+              }));
+            }
+            const lockup = buildHeroClaimDom(s.lines, pal, {
+              setupPx: 68, heroPx: 140, tailPx: 74, stamped: true, gap: 12
+            });
+            claimBox.appendChild(lockup.root);
+            chaseInner.appendChild(claimBox);
+            fitTargets.push(claimBox);
+
+            animHooks.push((lt, prog) => {
+              const p = easePress(lt / THEME.speed.stampDur);
+              if (lockup.heroWrap) {
+                lockup.heroWrap.style.transform = 'translate3d(' + ((1 - p) * 28).toFixed(2) + 'px, 0, 0) scale(' + (0.9 + 0.1 * p).toFixed(4) + ')';
+              }
+              const cam = 1.02 + THEME.speed.cameraZoom * prog;
+              const panY = (prog - 0.5) * THEME.speed.cameraPanPx;
+              plate.img.style.transform = 'translate3d(0, ' + panY.toFixed(2) + 'px, 0) scale(' + cam.toFixed(4) + ')';
+            });
+          }
+        } else {
+          // Tall Say WITHOUT images: full-sheet asymmetric press chase with left ink spine & giant woodblock hero.
+          const spine = el('div', '', {
+            position: 'absolute', left: '0', top: '0', width: '32px', height: '1920px',
+            background: pal.blockBg
+          });
+          const bottomFurniture = el('div', '', {
+            position: 'absolute', left: '56px', top: '1625px', width: '968px', height: '180px',
+            borderTop: '10px solid ' + pal.rule, borderBottom: '4px solid ' + pal.rule,
+            display: 'flex', alignItems: 'center'
+          });
+          const innerHatch = el('div', '', {
+            width: '100%', height: '38px', background: makeHatchStyle(pal.rule), opacity: '0.45'
+          });
+          bottomFurniture.appendChild(innerHatch);
+          bgLayer.appendChild(spine);
+          bgLayer.appendChild(bottomFurniture);
+
+          const stageBox = el('div', '', {
+            position: 'absolute', left: '16px', top: '20px', width: (SAFE.width - 16) + 'px', height: '1350px',
+            display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '28px'
+          });
+          if (s.label) {
+            stageBox.appendChild(textEl('div', s.label, 'stamp-slug', {
+              fontSize: '54px', background: pal.stampBg, color: pal.stampFg
+            }));
+          }
+          const topRule = el('div', 'brass-rule-double', { borderColor: pal.rule });
+          stageBox.appendChild(topRule);
+
+          const lockup = buildHeroClaimDom(s.lines, pal, {
+            setupPx: 82, heroPx: 184, tailPx: 92, stamped: true, gap: 24
+          });
+          stageBox.appendChild(lockup.root);
+          stageBox.appendChild(el('div', 'brass-rule-heavy', { background: pal.rule, marginTop: '12px' }));
+          chaseInner.appendChild(stageBox);
+          fitTargets.push(stageBox);
+
+          animHooks.push((lt, prog) => {
+            const p = easePress(lt / THEME.speed.stampDur);
+            if (lockup.heroWrap) {
+              lockup.heroWrap.style.transform = 'translate3d(' + ((1 - p) * -36).toFixed(2) + 'px, 0, 0) scale(' + (0.88 + 0.12 * p).toFixed(4) + ')';
+            }
+            innerHatch.style.transform = 'translate3d(' + ((prog - 0.5) * 28).toFixed(2) + 'px, 0, 0)';
+          });
+        }
+      } else {
+        // Wide Say (1920x1080)
+        const imgs = Array.isArray(s.images) ? s.images : [];
+        if (imgs.length > 0) {
+          const plateOnLeft = flipParity;
+          const plateRect = plateOnLeft
+            ? { x: 0, y: 0, w: 790, h: 1080 }
+            : { x: 1130, y: 0, w: 790, h: 1080 };
+          const plate = createProofPlate(imgs[0], pal.rule, 6, plateRect);
+          bgLayer.appendChild(plate.plate);
+
+          const claimBox = el('div', '', {
+            position: 'absolute',
+            left: plateOnLeft ? '770px' : '0px',
+            top: '30px',
+            width: '980px',
+            height: '900px',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+            gap: '24px'
+          });
+          if (s.label) {
+            claimBox.appendChild(textEl('div', s.label, 'stamp-slug', {
+              fontSize: '46px', background: pal.stampBg, color: pal.stampFg
+            }));
+          }
+          claimBox.appendChild(el('div', 'brass-rule-double', { borderColor: pal.rule }));
+          const lockup = buildHeroClaimDom(s.lines, pal, {
+            setupPx: 72, heroPx: 164, tailPx: 82, stamped: true, gap: 18
+          });
+          claimBox.appendChild(lockup.root);
+          chaseInner.appendChild(claimBox);
+          fitTargets.push(claimBox);
+
+          animHooks.push((lt, prog) => {
+            const p = easePress(lt / THEME.speed.stampDur);
+            if (lockup.heroWrap) {
+              const dir = plateOnLeft ? 1 : -1;
+              lockup.heroWrap.style.transform = 'translate3d(' + ((1 - p) * 34 * dir).toFixed(2) + 'px, 0, 0) scale(' + (0.89 + 0.11 * p).toFixed(4) + ')';
+            }
+            const cam = 1.03 + THEME.speed.cameraZoom * prog;
+            const panY = (prog - 0.5) * THEME.speed.cameraPanPx;
+            plate.img.style.transform = 'translate3d(0, ' + panY.toFixed(2) + 'px, 0) scale(' + cam.toFixed(4) + ')';
+          });
+        } else {
+          // Wide Say WITHOUT images: monumental broadsheet poster.
+          const accentStrip = el('div', '', {
+            position: 'absolute', left: '0', top: '0', width: '36px', height: '1080px', background: pal.blockBg
+          });
+          const rightHatch = el('div', '', {
+            position: 'absolute', right: '78px', top: '88px', width: '160px', height: '904px',
+            borderLeft: '8px solid ' + pal.rule, borderRight: '3px solid ' + pal.rule,
+            background: makeHatchStyle(pal.ruleMuted)
+          });
+          bgLayer.appendChild(accentStrip);
+          bgLayer.appendChild(rightHatch);
+
+          const box = el('div', '', {
+            position: 'absolute', left: '20px', top: '30px', width: '1500px', height: '900px',
+            display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '26px'
+          });
+          if (s.label) {
+            box.appendChild(textEl('div', s.label, 'stamp-slug', {
+              fontSize: '46px', background: pal.stampBg, color: pal.stampFg
+            }));
+          }
+          box.appendChild(el('div', 'brass-rule-double', { borderColor: pal.rule }));
+          const lockup = buildHeroClaimDom(s.lines, pal, {
+            setupPx: 80, heroPx: 196, tailPx: 92, stamped: true, gap: 20
+          });
+          box.appendChild(lockup.root);
+          chaseInner.appendChild(box);
+          fitTargets.push(box);
+
+          animHooks.push((lt, prog) => {
+            const p = easePress(lt / THEME.speed.stampDur);
+            if (lockup.heroWrap) {
+              lockup.heroWrap.style.transform = 'translate3d(' + ((1 - p) * -40).toFixed(2) + 'px, 0, 0) scale(' + (0.88 + 0.12 * p).toFixed(4) + ')';
+            }
+            rightHatch.style.transform = 'translate3d(0, ' + ((prog - 0.5) * 26).toFixed(2) + 'px, 0)';
+          });
+        }
+      }
+    }
+
+    // -------------------- 3. QUOTE (100% Verbatim!) --------------------
+    else if (st.type === 'quote') {
+      const rawQuote = String(s.text || '');
+      const len = rawQuote.length;
+      const quotePx = !IS_WIDE
+        ? (len <= 8 ? 148 : len <= 16 ? 104 : len <= 28 ? 82 : 64)
+        : (len <= 8 ? 162 : len <= 16 ? 112 : len <= 28 ? 86 : 64);
+
+      // Decorative carved corner brackets as pure geometric divs (zero extra characters in DOM text).
+      const bracketTL = el('div', '', {
+        width: IS_WIDE ? '72px' : '68px',
+        height: IS_WIDE ? '72px' : '68px',
+        borderTop: '12px solid ' + pal.blockBg,
+        borderLeft: '12px solid ' + pal.blockBg,
+        flexShrink: '0'
+      });
+      const bracketBR = el('div', '', {
+        width: IS_WIDE ? '72px' : '68px',
+        height: IS_WIDE ? '72px' : '68px',
+        borderBottom: '12px solid ' + pal.blockBg,
+        borderRight: '12px solid ' + pal.blockBg,
+        alignSelf: 'flex-end',
+        flexShrink: '0'
+      });
+
+      // Ruled proof background lines.
+      const ruledBg = el('div', '', {
+        position: 'absolute',
+        left: SAFE.left + 'px',
+        top: (IS_WIDE ? 180 : 380) + 'px',
+        width: SAFE.width + 'px',
+        height: (IS_WIDE ? 720 : 980) + 'px',
+        backgroundImage: 'repeating-linear-gradient(to bottom, transparent 0px, transparent 106px, ' + pal.ruleMuted + ' 106px, ' + pal.ruleMuted + ' 108px)',
+        pointerEvents: 'none'
+      });
+      bgLayer.appendChild(ruledBg);
+
+      if (!IS_WIDE) {
+        const qStage = el('div', '', {
+          position: 'absolute', left: '0', top: '16px', width: '100%', height: '1365px',
+          display: 'flex', flexDirection: 'column', justifyContent: 'space-between'
+        });
+        const topHead = el('div', '', { display: 'flex', flexDirection: 'column', gap: '18px' });
+        if (s.label) {
+          topHead.appendChild(textEl('div', s.label, 'stamp-slug', {
+            fontSize: '52px', background: pal.stampBg, color: pal.stampFg
+          }));
+        }
+        topHead.appendChild(el('div', 'brass-rule-double', { borderColor: pal.rule }));
+        qStage.appendChild(topHead);
+
+        const centerWrap = el('div', '', {
+          display: 'flex', flexDirection: 'column', gap: '24px', padding: '10px 8px'
+        });
+        centerWrap.appendChild(bracketTL);
+        const qNode = textEl('div', rawQuote, '', {
+          fontFamily: THEME.fonts.serif,
+          fontSize: quotePx + 'px',
+          lineHeight: '1.34',
+          letterSpacing: '-0.015em',
+          color: pal.fg,
+          padding: '0 18px',
+          width: 'fit-content',
+          maxWidth: '100%'
+        });
+        qNode.dataset.baseSize = String(quotePx);
+        qNode.dataset.minSize = String(MIN_BODY_PX);
+        centerWrap.appendChild(qNode);
+        centerWrap.appendChild(bracketBR);
+        qStage.appendChild(centerWrap);
+
+        let chopEl = null;
+        const footRow = el('div', '', {
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%'
+        });
+        footRow.appendChild(el('div', '', {
+          width: '55%', height: '8px', background: pal.rule
+        }));
+        if (s.who) {
+          chopEl = textEl('div', s.who, '', {
+            fontFamily: THEME.fonts.serif,
+            fontSize: '56px',
+            lineHeight: '1.1',
+            background: '#D9381E',
+            color: '#F7F2E7',
+            border: '4px solid ' + pal.fg,
+            padding: '14px 28px 12px 28px',
+            flexShrink: '0'
+          });
+          footRow.appendChild(chopEl);
+        }
+        qStage.appendChild(footRow);
+        chaseInner.appendChild(qStage);
+        fitTargets.push(qStage);
+
+        animHooks.push((lt, prog) => {
+          const p = easePress(lt / THEME.speed.stampDur);
+          bracketTL.style.transform = 'translate3d(' + ((1 - p) * -22).toFixed(2) + 'px, ' + ((1 - p) * -22).toFixed(2) + 'px, 0)';
+          bracketBR.style.transform = 'translate3d(' + ((1 - p) * 22).toFixed(2) + 'px, ' + ((1 - p) * 22).toFixed(2) + 'px, 0)';
+          if (chopEl) {
+            const cp = easePress(clamp((lt - 0.12) / 0.34, 0, 1));
+            chopEl.style.transform = 'scale(' + (1.18 - 0.18 * cp).toFixed(4) + ')';
+          }
+          ruledBg.style.transform = 'translate3d(0, ' + ((prog - 0.5) * 18).toFixed(2) + 'px, 0)';
+        });
+      } else {
+        // Wide Quote (1920x1080): Left colophon column + right carved serif sheet.
+        const leftMeta = el('div', '', {
+          position: 'absolute', left: '0', top: '30px', width: '360px', height: '890px',
+          borderRight: '6px solid ' + pal.rule,
+          paddingRight: '32px',
+          display: 'flex', flexDirection: 'column', justifyContent: 'space-between', alignItems: 'flex-start'
+        });
+        if (s.label) {
+          leftMeta.appendChild(textEl('div', s.label, 'stamp-slug', {
+            fontSize: '44px', background: pal.stampBg, color: pal.stampFg
+          }));
+        } else {
+          leftMeta.appendChild(el('div'));
+        }
+        let chopEl = null;
+        if (s.who) {
+          chopEl = textEl('div', s.who, '', {
+            fontFamily: THEME.fonts.serif,
+            fontSize: '52px',
+            lineHeight: '1.1',
+            background: '#D9381E',
+            color: '#F7F2E7',
+            border: '4px solid ' + pal.fg,
+            padding: '14px 28px 12px 28px'
+          });
+          leftMeta.appendChild(chopEl);
+        }
+        chaseInner.appendChild(leftMeta);
+
+        const rightBody = el('div', '', {
+          position: 'absolute', left: '420px', top: '30px', width: '1340px', height: '890px',
+          display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '28px'
+        });
+        rightBody.appendChild(bracketTL);
+        const qNode = textEl('div', rawQuote, '', {
+          fontFamily: THEME.fonts.serif,
+          fontSize: quotePx + 'px',
+          lineHeight: '1.34',
+          letterSpacing: '-0.015em',
+          color: pal.fg,
+          padding: '0 24px',
+          width: 'fit-content',
+          maxWidth: '100%'
+        });
+        qNode.dataset.baseSize = String(quotePx);
+        qNode.dataset.minSize = String(MIN_BODY_PX);
+        rightBody.appendChild(qNode);
+        rightBody.appendChild(bracketBR);
+        chaseInner.appendChild(rightBody);
+        fitTargets.push(rightBody);
+
+        animHooks.push((lt, prog) => {
+          const p = easePress(lt / THEME.speed.stampDur);
+          bracketTL.style.transform = 'translate3d(' + ((1 - p) * -24).toFixed(2) + 'px, 0, 0)';
+          bracketBR.style.transform = 'translate3d(' + ((1 - p) * 24).toFixed(2) + 'px, 0, 0)';
+          if (chopEl) {
+            const cp = easePress(clamp((lt - 0.12) / 0.34, 0, 1));
+            chopEl.style.transform = 'scale(' + (1.18 - 0.18 * cp).toFixed(4) + ')';
+          }
+          ruledBg.style.transform = 'translate3d(0, ' + ((prog - 0.5) * 18).toFixed(2) + 'px, 0)';
+        });
+      }
+    }
+
+    // -------------------- 4. COMPARE (1..5 items, Ascending Press Proofs!) --------------------
+    else if (st.type === 'compare') {
+      const items = (Array.isArray(s.items) ? s.items : []).slice(0, 5);
+      const n = Math.max(1, items.length);
+      const proofEntries = [];
+
+      if (!IS_WIDE) {
+        const headWrap = el('div', '', {
+          position: 'absolute', left: '0', top: '4px', width: '100%', height: '305px',
+          display: 'flex', flexDirection: 'column', gap: '12px'
+        });
+        headWrap.appendChild(buildCompactHeaderDom(s.label, s.lines, pal, {
+          labelPx: 52, linePx: 60, punchPx: 68, gap: 12
+        }));
+        headWrap.appendChild(el('div', 'brass-rule-heavy', { background: pal.rule }));
+        chaseInner.appendChild(headWrap);
+        fitTargets.push(headWrap);
+
+        // Compute asymmetric stepped proof coordinates (images bleed down/right; labels stay strictly inside SAFE).
+        const plateSpecs = [];
+        if (n === 1) {
+          plateSpecs.push({ img: { x: 56, y: 510, w: 980, h: 1350 }, lbl: { x: 0, y: 348, maxW: 880 } });
+        } else if (n === 2) {
+          // Asymmetric Before vs After: final version stands 85px higher and 28% wider!
+          plateSpecs.push({ img: { x: 48, y: 655, w: 422, h: 1150 }, lbl: { x: 0, y: 420, maxW: 410 } });
+          plateSpecs.push({ img: { x: 492, y: 570, w: 548, h: 1300 }, lbl: { x: 436, y: 335, maxW: 444 } });
+        } else if (n === 3) {
+          plateSpecs.push({ img: { x: 48, y: 585, w: 428, h: 555 }, lbl: { x: 0, y: 350, maxW: 420 } });
+          plateSpecs.push({ img: { x: 500, y: 555, w: 540, h: 585 }, lbl: { x: 444, y: 320, maxW: 436 } });
+          plateSpecs.push({ img: { x: 110, y: 1235, w: 930, h: 645 }, lbl: { x: 54, y: 998, maxW: 820 } });
+        } else if (n === 4) {
+          plateSpecs.push({ img: { x: 48, y: 585, w: 428, h: 545 }, lbl: { x: 0, y: 352, maxW: 420 } });
+          plateSpecs.push({ img: { x: 500, y: 555, w: 540, h: 575 }, lbl: { x: 444, y: 322, maxW: 436 } });
+          plateSpecs.push({ img: { x: 48, y: 1245, w: 428, h: 615 }, lbl: { x: 0, y: 1012, maxW: 420 } });
+          plateSpecs.push({ img: { x: 500, y: 1215, w: 540, h: 665 }, lbl: { x: 444, y: 982, maxW: 436 } });
+        } else {
+          // n === 5: 2 + 2 + 1 hero bottom
+          plateSpecs.push({ img: { x: 48, y: 560, w: 428, h: 380 }, lbl: { x: 0, y: 332, maxW: 420 } });
+          plateSpecs.push({ img: { x: 500, y: 542, w: 540, h: 398 }, lbl: { x: 444, y: 314, maxW: 436 } });
+          plateSpecs.push({ img: { x: 48, y: 1030, w: 428, h: 380 }, lbl: { x: 0, y: 802, maxW: 420 } });
+          plateSpecs.push({ img: { x: 500, y: 1012, w: 540, h: 398 }, lbl: { x: 444, y: 784, maxW: 436 } });
+          plateSpecs.push({ img: { x: 96, y: 1500, w: 944, h: 395 }, lbl: { x: 40, y: 1272, maxW: 836 } });
+        }
+
+        items.forEach((it, idx) => {
+          const isFinal = idx === n - 1;
+          const sp = plateSpecs[idx];
+          const pObj = createProofPlate(
+            it.image,
+            isFinal ? pal.blockBg : pal.rule,
+            isFinal ? 7 : 4,
+            sp.img
+          );
+          bgLayer.appendChild(pObj.plate);
+
+          const tag = textEl('div', it.label || '', '', {
+            position: 'absolute',
+            left: sp.lbl.x + 'px',
+            top: sp.lbl.y + 'px',
+            maxWidth: sp.lbl.maxW + 'px',
+            fontFamily: isFinal ? THEME.fonts.display : THEME.fonts.stamp,
+            fontSize: '52px',
+            lineHeight: '1.08',
+            padding: '8px 16px 6px 16px',
+            background: isFinal ? pal.blockBg : pal.bg,
+            color: isFinal ? pal.blockFg : pal.fg,
+            border: '3px solid ' + (isFinal ? pal.blockBg : pal.rule)
+          });
+          tag.dataset.baseSize = '52';
+          tag.dataset.minSize = String(MIN_BODY_PX);
+          chaseInner.appendChild(tag);
+          proofEntries.push({ pObj, tag, isFinal });
+        });
+      } else {
+        // Wide Compare (1920x1080): Horizontal rail header + ascending organ-pipe proof columns!
+        const headWrap = el('div', '', {
+          position: 'absolute', left: '0', top: '0', width: '100%', height: '148px',
+          display: 'flex', flexDirection: 'column', justifyContent: 'space-between'
+        });
+        headWrap.appendChild(buildCompactHeaderDom(s.label, s.lines, pal, {
+          labelPx: 42, linePx: 54, punchPx: 60, rowMode: true, joinInline: true, gap: 20
+        }));
+        headWrap.appendChild(el('div', 'brass-rule-heavy', { background: pal.rule }));
+        chaseInner.appendChild(headWrap);
+        fitTargets.push(headWrap);
+
+        // Ascending column widths: final version gets wider share and stands tallest!
+        const weights = items.map((_, idx) => (idx === n - 1 ? 1.24 : 0.92 + idx * 0.05));
+        const wSum = weights.reduce((a, b) => a + b, 0);
+        const gapPx = 22;
+        const availW = SAFE.width - gapPx * (n - 1);
+        let curX = 0;
+
+        items.forEach((it, idx) => {
+          const isFinal = idx === n - 1;
+          const colW = Math.round((weights[idx] / wSum) * availW);
+          const stepDrop = (n - 1 - idx) * 28;
+          const labelY = 172 + stepDrop;
+          const imgTop = SAFE.top + labelY + 66;
+          const pObj = createProofPlate(
+            it.image,
+            isFinal ? pal.blockBg : pal.rule,
+            isFinal ? 7 : 4,
+            { x: SAFE.left + curX, y: imgTop, w: colW, h: 1055 - imgTop }
+          );
+          bgLayer.appendChild(pObj.plate);
+
+          const tag = textEl('div', it.label || '', '', {
+            position: 'absolute',
+            left: curX + 'px',
+            top: labelY + 'px',
+            maxWidth: colW + 'px',
+            fontFamily: isFinal ? THEME.fonts.display : THEME.fonts.stamp,
+            fontSize: (isFinal ? 44 : 40) + 'px',
+            lineHeight: '1.08',
+            padding: '8px 16px 6px 16px',
+            background: isFinal ? pal.blockBg : pal.bg,
+            color: isFinal ? pal.blockFg : pal.fg,
+            border: '3px solid ' + (isFinal ? pal.blockBg : pal.rule)
+          });
+          tag.dataset.baseSize = String(isFinal ? 44 : 40);
+          tag.dataset.minSize = String(MIN_BODY_PX);
+          chaseInner.appendChild(tag);
+          proofEntries.push({ pObj, tag, isFinal });
+          curX += colW + gapPx;
+        });
+      }
+
+      // Active spotlight sweeps across proofs 0 -> N-1 while labels remain stationary.
+      animHooks.push((lt, prog) => {
+        const activeFloat = prog * n;
+        const activeIdx = Math.min(n - 1, Math.floor(activeFloat));
+        proofEntries.forEach((pe, idx) => {
+          const enterP = easePress(clamp((lt - idx * 0.06) / 0.36, 0, 1));
+          const isCurrent = idx === activeIdx;
+          const zoomBoost = isCurrent ? 0.045 : 0;
+          const cam = 1.02 + prog * 0.04 + zoomBoost;
+          pe.pObj.plate.style.transform = 'translate3d(0, ' + ((1 - enterP) * 26).toFixed(2) + 'px, 0)';
+          pe.pObj.img.style.transform = 'scale(' + cam.toFixed(4) + ')';
+          pe.pObj.plate.style.outline = isCurrent ? ('4px solid ' + pal.blockFg) : 'none';
+        });
+      });
+    }
+
+    // -------------------- 5. STEPS (1..5 items, Interlocking Woodblock Staircase) --------------------
+    else if (st.type === 'steps') {
+      const items = (Array.isArray(s.items) ? s.items : []).slice(0, 5);
+      const n = Math.max(1, items.length);
+      const stepRows = [];
+
+      if (!IS_WIDE) {
+        const container = el('div', '', {
+          position: 'absolute', left: '0', top: '8px', width: '100%', height: '1385px',
+          display: 'flex', flexDirection: 'column', justifyContent: 'space-between'
+        });
+        const topHead = el('div', '', { display: 'flex', flexDirection: 'column', gap: '16px' });
+        topHead.appendChild(buildCompactHeaderDom(s.label, s.lines, pal, {
+          labelPx: 52, linePx: 62, punchPx: 70, gap: 14
+        }));
+        topHead.appendChild(el('div', 'brass-rule-double', { borderColor: pal.rule }));
+        container.appendChild(topHead);
+
+        const listWrap = el('div', '', {
+          display: 'flex', flexDirection: 'column', justifyContent: 'space-around',
+          flex: '1', paddingTop: '18px', gap: '14px'
+        });
+        const namePx = n >= 5 ? 52 : 56;
+        const descPx = n >= 5 ? 56 : 66;
+
+        items.forEach((it, idx) => {
+          const isFinal = idx === n - 1;
+          const indent = Math.min(idx * 26, 84);
+          const row = el('div', '', {
+            marginLeft: indent + 'px',
+            width: (SAFE.width - indent) + 'px',
+            padding: isFinal ? '22px 26px 20px 26px' : '14px 12px 16px 12px',
+            background: isFinal ? pal.blockBg : 'transparent',
+            border: isFinal ? ('4px solid ' + pal.fg) : 'none',
+            borderBottom: isFinal ? ('4px solid ' + pal.fg) : ('3px solid ' + pal.ruleMuted),
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '12px'
+          });
+          const actorRow = el('div', '', {
+            display: 'flex', alignItems: 'center', gap: '16px', width: '100%'
+          });
+          const actor = textEl('div', it.name || '', '', {
+            fontFamily: THEME.fonts.stamp,
+            fontSize: namePx + 'px',
+            lineHeight: '1.1',
+            padding: '6px 16px 4px 16px',
+            background: isFinal ? pal.blockFg : pal.bgSplit,
+            color: isFinal ? pal.blockBg : pal.blockBg,
+            border: '2px solid ' + (isFinal ? pal.blockFg : pal.ruleMuted),
+            width: 'fit-content',
+            maxWidth: '100%',
+            flexShrink: '0'
+          });
+          const relayTrack = el('div', '', {
+            flex: '1', height: '5px', background: isFinal ? 'rgba(20,19,17,0.22)' : pal.ruleMuted,
+            position: 'relative', overflow: 'hidden'
+          });
+          const relayFill = el('div', '', {
+            position: 'absolute', inset: '0',
+            background: isFinal ? pal.blockFg : pal.blockBg,
+            transformOrigin: 'left center',
+            transform: 'scaleX(0.2)'
+          });
+          relayTrack.appendChild(relayFill);
+          actorRow.appendChild(actor);
+          actorRow.appendChild(relayTrack);
+
+          const action = textEl('div', it.desc || '', '', {
+            fontFamily: THEME.fonts.display,
+            fontSize: descPx + 'px',
+            lineHeight: '1.16',
+            color: isFinal ? pal.blockFg : pal.fg,
+            width: 'fit-content',
+            maxWidth: '100%'
+          });
+          actor.dataset.baseSize = String(namePx);
+          actor.dataset.minSize = String(MIN_BODY_PX);
+          action.dataset.baseSize = String(descPx);
+          action.dataset.minSize = String(MIN_BODY_PX);
+          row.appendChild(actorRow);
+          row.appendChild(action);
+          listWrap.appendChild(row);
+          stepRows.push({ row, isFinal, relayFill });
+        });
+        container.appendChild(listWrap);
+        chaseInner.appendChild(container);
+        fitTargets.push(container);
+      } else {
+        // Wide Steps (1920x1080): Left manifesto column + right diagonal relay staircase.
+        const leftCol = el('div', '', {
+          position: 'absolute', left: '0', top: '24px', width: '590px', height: '910px',
+          borderRight: '6px solid ' + pal.rule, paddingRight: '34px',
+          display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '24px'
+        });
+        leftCol.appendChild(buildCompactHeaderDom(s.label, s.lines, pal, {
+          labelPx: 44, linePx: 58, punchPx: 66, gap: 18
+        }));
+        leftCol.appendChild(el('div', 'hatch-bar', { background: makeHatchStyle(pal.rule) }));
+        chaseInner.appendChild(leftCol);
+        fitTargets.push(leftCol);
+
+        const rightCol = el('div', '', {
+          position: 'absolute', left: '635px', top: '24px', width: '1129px', height: '910px',
+          display: 'flex', flexDirection: 'column', justifyContent: 'space-around', gap: '14px'
+        });
+        const namePx = n >= 5 ? 42 : 46;
+        const descPx = n >= 5 ? 48 : 58;
+
+        items.forEach((it, idx) => {
+          const isFinal = idx === n - 1;
+          const indent = idx * 38;
+          const row = el('div', '', {
+            marginLeft: indent + 'px',
+            width: (1129 - indent) + 'px',
+            padding: isFinal ? '22px 28px 18px 28px' : '16px 20px 16px 16px',
+            background: isFinal ? pal.blockBg : 'transparent',
+            border: isFinal ? ('4px solid ' + pal.fg) : 'none',
+            borderBottom: isFinal ? ('4px solid ' + pal.fg) : ('3px solid ' + pal.ruleMuted),
+            display: 'flex',
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '24px'
+          });
+          const actor = textEl('div', it.name || '', '', {
+            fontFamily: THEME.fonts.stamp,
+            fontSize: namePx + 'px',
+            lineHeight: '1.1',
+            padding: '7px 18px 5px 18px',
+            background: isFinal ? pal.blockFg : pal.bgSplit,
+            color: isFinal ? pal.blockBg : pal.blockBg,
+            border: '2px solid ' + (isFinal ? pal.blockFg : pal.ruleMuted),
+            flexShrink: '0'
+          });
+          const connector = el('div', '', {
+            flex: '1', height: '5px', minWidth: '24px',
+            background: isFinal ? 'rgba(20,19,17,0.22)' : pal.ruleMuted,
+            position: 'relative', overflow: 'hidden'
+          });
+          const relayFill = el('div', '', {
+            position: 'absolute', inset: '0',
+            background: isFinal ? pal.blockFg : pal.blockBg,
+            transformOrigin: 'left center',
+            transform: 'scaleX(0.2)'
+          });
+          connector.appendChild(relayFill);
+          const action = textEl('div', it.desc || '', '', {
+            fontFamily: THEME.fonts.display,
+            fontSize: descPx + 'px',
+            lineHeight: '1.16',
+            color: isFinal ? pal.blockFg : pal.fg,
+            textAlign: 'right'
+          });
+          actor.dataset.baseSize = String(namePx);
+          actor.dataset.minSize = String(MIN_BODY_PX);
+          action.dataset.baseSize = String(descPx);
+          action.dataset.minSize = String(MIN_BODY_PX);
+          row.appendChild(actor);
+          row.appendChild(connector);
+          row.appendChild(action);
+          rightCol.appendChild(row);
+          stepRows.push({ row, isFinal, relayFill });
+        });
+        chaseInner.appendChild(rightCol);
+        fitTargets.push(rightCol);
+      }
+
+      // Active relay gauge advances smoothly without shifting a single pixel of text during reading hold.
+      animHooks.push((lt, prog) => {
+        stepRows.forEach((sr, idx) => {
+          const p = easePress(clamp((lt - idx * 0.05) / 0.28, 0, 1));
+          sr.row.style.transform = 'translate3d(' + ((1 - p) * 28).toFixed(2) + 'px, 0, 0)';
+          const segProg = clamp(prog * n - idx, 0.18, 1);
+          sr.relayFill.style.transform = 'scaleX(' + segProg.toFixed(4) + ')';
+        });
+      });
+    }
+
+    // -------------------- 6. DOC (Galley Proof & Teleprinter Strip) --------------------
+    else if (st.type === 'doc') {
+      const isCode = Boolean(s.code);
+      const rows = Array.isArray(s.rows) ? s.rows : [];
+      const g = THEME.palettes.galley;
+      const sheetBg = isCode ? g.codeSheet : g.sheet;
+      const sheetFg = isCode ? g.codeInk : g.ink;
+      const hotBarColor = isCode ? g.codeHotBar : g.hotBar;
+      const hotBars = [];
+
+      function buildDocSheet(rowPx, filePx) {
+        const wrap = el('div', '', {
+          display: 'flex', flexDirection: 'column', width: '100%', flex: '1', minHeight: '0'
+        });
+        if (s.file) {
+          const tabRow = el('div', '', {
+            display: 'flex', alignItems: 'stretch', width: '100%'
+          });
+          const fileSlug = textEl('div', s.file, '', {
+            fontFamily: isCode ? THEME.fonts.mono : THEME.fonts.stamp,
+            fontWeight: '700',
+            fontSize: filePx + 'px',
+            lineHeight: '1.1',
+            padding: '10px 24px 8px 24px',
+            background: isCode ? pal.blockBg : '#D9381E',
+            color: isCode ? pal.blockFg : '#F7F2E7'
+          });
+          fileSlug.dataset.baseSize = String(filePx);
+          fileSlug.dataset.minSize = String(MIN_DOC_PX);
+          tabRow.appendChild(fileSlug);
+          wrap.appendChild(tabRow);
+        }
+
+        const sheet = el('div', '', {
+          background: sheetBg,
+          border: '5px solid ' + pal.fg,
+          padding: IS_WIDE ? '26px 32px' : '26px 24px',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-around',
+          gap: IS_WIDE ? '14px' : '18px',
+          flex: '1'
+        });
+
+        rows.forEach((r) => {
+          const isHot = Boolean(r && r.hot);
+          const rowBox = el('div', '', {
+            position: 'relative',
+            padding: isHot ? '12px 16px 10px 20px' : '6px 12px 8px 12px',
+            borderBottom: isCode ? '1px solid rgba(244,239,228,0.16)' : '2px solid rgba(20,19,17,0.16)'
+          });
+          if (isHot) {
+            const wipeBar = el('div', '', {
+              position: 'absolute',
+              inset: '0',
+              background: hotBarColor,
+              borderTop: '2px solid ' + (isCode ? '#F4EFE4' : '#141311'),
+              borderBottom: '2px solid ' + (isCode ? '#F4EFE4' : '#141311'),
+              transformOrigin: 'left center',
+              transform: 'scaleX(0.18)',
+              zIndex: '1'
+            });
+            const pointer = el('div', '', {
+              position: 'absolute',
+              left: '-14px',
+              top: '50%',
+              marginTop: '-9px',
+              width: '0',
+              height: '0',
+              borderTop: '9px solid transparent',
+              borderBottom: '9px solid transparent',
+              borderLeft: '12px solid ' + (isCode ? '#F2B705' : '#D9381E'),
+              zIndex: '3'
+            });
+            rowBox.appendChild(wipeBar);
+            rowBox.appendChild(pointer);
+            hotBars.push(wipeBar);
+          }
+          const rText = textEl('div', (r && r.t) ? r.t : '', '', {
+            position: 'relative',
+            zIndex: '2',
+            fontFamily: isCode ? THEME.fonts.mono : THEME.fonts.proof,
+            fontWeight: '700',
+            fontSize: rowPx + 'px',
+            lineHeight: '1.36',
+            color: sheetFg,
+            whiteSpace: isCode ? 'pre-wrap' : 'normal',
+            width: 'fit-content',
+            maxWidth: '100%'
+          });
+          rText.dataset.baseSize = String(rowPx);
+          rText.dataset.minSize = String(MIN_DOC_PX);
+          rowBox.appendChild(rText);
+          sheet.appendChild(rowBox);
+        });
+        wrap.appendChild(sheet);
+        return wrap;
+      }
+
+      if (!IS_WIDE) {
+        const docStage = el('div', '', {
+          position: 'absolute', left: '0', top: '8px', width: '100%', height: '1385px',
+          display: 'flex', flexDirection: 'column', gap: '20px'
+        });
+        docStage.appendChild(buildCompactHeaderDom(s.label, s.lines, pal, {
+          labelPx: 52, linePx: 66, punchPx: 74, gap: 14
+        }));
+        docStage.appendChild(buildDocSheet(rows.length > 5 ? 40 : 44, 44));
+        chaseInner.appendChild(docStage);
+        fitTargets.push(docStage);
+      } else {
+        const leftCol = el('div', '', {
+          position: 'absolute', left: '0', top: '24px', width: '560px', height: '910px',
+          display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '24px'
+        });
+        leftCol.appendChild(buildCompactHeaderDom(s.label, s.lines, pal, {
+          labelPx: 44, linePx: 66, punchPx: 76, gap: 18
+        }));
+        leftCol.appendChild(el('div', 'brass-rule-double', { borderColor: pal.rule }));
+        chaseInner.appendChild(leftCol);
+        fitTargets.push(leftCol);
+
+        const rightCol = el('div', '', {
+          position: 'absolute', left: '610px', top: '24px', width: '1154px', height: '910px',
+          display: 'flex', flexDirection: 'column'
+        });
+        rightCol.appendChild(buildDocSheet(rows.length > 5 ? 34 : 38, 38));
+        chaseInner.appendChild(rightCol);
+        fitTargets.push(rightCol);
+      }
+
+      animHooks.push((lt) => {
+        const wp = easePress(clamp((lt - 0.14) / THEME.speed.hotWipeDur, 0, 1));
+        hotBars.forEach((hb) => {
+          hb.style.transform = 'scaleX(' + (0.15 + 0.85 * wp).toFixed(4) + ')';
+        });
+      });
+    }
+
+    // -------------------- 7. NUMBERS (Proportional Wood-Type Mass!) --------------------
+    else if (st.type === 'numbers') {
+      const items = (Array.isArray(s.items) ? s.items : []).slice(0, 5);
+      const n = Math.max(1, items.length);
+      const vals = items.map((d) => Math.max(0.001, Math.abs(Number(d.value)) || 1));
+      const vMax = Math.max(...vals, 1);
+      const ratios = vals.map((v) => clamp(Math.pow(v / vMax, 0.55), 0.42, 1.0));
+      const massBars = [];
+
+      if (!IS_WIDE) {
+        const numStage = el('div', '', {
+          position: 'absolute', left: '0', top: '8px', width: '100%', height: '1385px',
+          display: 'flex', flexDirection: 'column', gap: '18px'
+        });
+        numStage.appendChild(buildCompactHeaderDom(s.label, s.lines, pal, {
+          labelPx: 52, linePx: 62, punchPx: 68, gap: 12
+        }));
+        numStage.appendChild(el('div', 'brass-rule-double', { borderColor: pal.rule }));
+
+        const arena = el('div', '', {
+          display: 'flex', flexDirection: 'column', justifyContent: 'space-around',
+          flex: '1', gap: '18px'
+        });
+
+        const maxDigitPx = n === 1 ? 390 : n === 2 ? 305 : n === 3 ? 210 : 155;
+        items.forEach((it, idx) => {
+          const r = ratios[idx];
+          const isDom = vals[idx] === vMax && idx === 0;
+          const digitPx = Math.max(MIN_BODY_PX + 46, Math.round(maxDigitPx * r));
+
+          const rowWrap = el('div', '', {
+            position: 'relative',
+            width: '100%',
+            flex: String(0.55 + 0.85 * r),
+            borderBottom: '4px solid ' + pal.rule,
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+            gap: n === 1 ? '26px' : '16px',
+            padding: '12px 0'
+          });
+
+          // Proportional ink mass bar behind/underneath showing physical magnitude ratio.
+          const massBar = el('div', '', {
+            height: n === 1 ? '32px' : '22px',
+            width: Math.round(100 * r) + '%',
+            background: idx === 0 ? pal.rule : pal.blockBg,
+            transformOrigin: 'left center'
+          });
+          massBars.push(massBar);
+
+          const metaTop = textEl('div', it.label || '', 'stamp-slug', {
+            fontFamily: THEME.fonts.stamp,
+            fontSize: '54px',
+            lineHeight: '1.1',
+            background: idx === 0 ? pal.stampBg : pal.blockBg,
+            color: idx === 0 ? pal.stampFg : pal.blockFg
+          });
+          metaTop.dataset.baseSize = '54';
+          metaTop.dataset.minSize = String(MIN_BODY_PX);
+
+          const valLine = el('div', '', {
+            display: 'flex',
+            alignItems: 'baseline',
+            gap: '18px',
+            flexWrap: 'nowrap',
+            maxWidth: '100%'
+          });
+          const numText = textEl('div', String(it.value), '', {
+            fontFamily: THEME.fonts.display,
+            fontSize: digitPx + 'px',
+            lineHeight: '1.05',
+            letterSpacing: '-0.03em',
+            color: isDom ? pal.fg : (idx % 2 === 1 ? pal.blockBg : pal.fg)
+          });
+          numText.dataset.baseSize = String(digitPx);
+          numText.dataset.minSize = '92';
+          valLine.appendChild(numText);
+
+          if (it.unit) {
+            const unitText = textEl('div', it.unit, '', {
+              fontFamily: THEME.fonts.body,
+              fontWeight: '700',
+              fontSize: (n === 1 ? 68 : 54) + 'px',
+              lineHeight: '1.1',
+              color: pal.fg
+            });
+            unitText.dataset.baseSize = String(n === 1 ? 68 : 54);
+            unitText.dataset.minSize = String(MIN_BODY_PX);
+            valLine.appendChild(unitText);
+          }
+
+          rowWrap.appendChild(metaTop);
+          rowWrap.appendChild(valLine);
+          rowWrap.appendChild(massBar);
+          arena.appendChild(rowWrap);
+        });
+
+        numStage.appendChild(arena);
+        chaseInner.appendChild(numStage);
+        fitTargets.push(numStage);
+      } else {
+        // Wide Numbers (1920x1080): Left editorial claim + right proportional woodblock pillars!
+        const leftCol = el('div', '', {
+          position: 'absolute', left: '0', top: '24px', width: '540px', height: '910px',
+          borderRight: '6px solid ' + pal.rule, paddingRight: '32px',
+          display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '24px'
+        });
+        leftCol.appendChild(buildCompactHeaderDom(s.label, s.lines, pal, {
+          labelPx: 44, linePx: 58, punchPx: 68, gap: 18
+        }));
+        leftCol.appendChild(el('div', 'hatch-bar', { background: makeHatchStyle(pal.rule) }));
+        chaseInner.appendChild(leftCol);
+        fitTargets.push(leftCol);
+
+        const rightArena = el('div', '', {
+          position: 'absolute', left: '588px', top: '24px', width: '1176px', height: '910px',
+          display: 'flex', flexDirection: 'row', alignItems: 'flex-end',
+          justifyContent: 'space-between', gap: '24px',
+          borderBottom: '8px solid ' + pal.rule, paddingBottom: '20px'
+        });
+
+        const maxDigitPx = n === 1 ? 420 : n === 2 ? 330 : n === 3 ? 230 : 165;
+        items.forEach((it, idx) => {
+          const r = ratios[idx];
+          const digitPx = Math.max(88, Math.round(maxDigitPx * r));
+
+          const pillar = el('div', '', {
+            flex: String(0.65 + 0.65 * r),
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'flex-end',
+            alignItems: 'flex-start',
+            gap: '18px'
+          });
+
+          const metaTop = textEl('div', it.label || '', 'stamp-slug', {
+            fontSize: '42px',
+            background: idx === 0 ? pal.stampBg : pal.blockBg,
+            color: idx === 0 ? pal.stampFg : pal.blockFg
+          });
+          metaTop.dataset.baseSize = '42';
+          metaTop.dataset.minSize = String(MIN_BODY_PX);
+
+          const valRow = el('div', '', {
+            display: 'flex', alignItems: 'baseline', gap: '14px', flexWrap: 'wrap', maxWidth: '100%'
+          });
+          const numText = textEl('div', String(it.value), '', {
+            fontFamily: THEME.fonts.display,
+            fontSize: digitPx + 'px',
+            lineHeight: '1.04',
+            letterSpacing: '-0.03em',
+            color: idx === 1 ? pal.blockBg : pal.fg
+          });
+          numText.dataset.baseSize = String(digitPx);
+          numText.dataset.minSize = '84';
+          valRow.appendChild(numText);
+
+          if (it.unit) {
+            const unitText = textEl('div', it.unit, '', {
+              fontFamily: THEME.fonts.body,
+              fontWeight: '700',
+              fontSize: '44px',
+              lineHeight: '1.1',
+              color: pal.fg
+            });
+            unitText.dataset.baseSize = '44';
+            unitText.dataset.minSize = String(MIN_BODY_PX);
+            valRow.appendChild(unitText);
+          }
+
+          // Proportional solid pedestal mass block at base of pillar.
+          const pedestalH = Math.round(28 + 230 * r);
+          const massBar = el('div', '', {
+            width: '100%',
+            height: pedestalH + 'px',
+            background: idx === 0 ? pal.rule : pal.blockBg,
+            transformOrigin: 'center bottom'
+          });
+          massBars.push(massBar);
+
+          pillar.appendChild(metaTop);
+          pillar.appendChild(valRow);
+          pillar.appendChild(massBar);
+          rightArena.appendChild(pillar);
+        });
+        chaseInner.appendChild(rightArena);
+        fitTargets.push(rightArena);
+      }
+
+      animHooks.push((lt) => {
+        const p = easePress(lt / THEME.speed.stampDur);
+        massBars.forEach((mb, idx) => {
+          const mp = easePress(clamp((lt - idx * 0.08) / 0.44, 0, 1));
+          mb.style.transform = IS_WIDE
+            ? 'scaleY(' + (0.25 + 0.75 * mp).toFixed(4) + ')'
+            : 'scaleX(' + (0.25 + 0.75 * mp).toFixed(4) + ')';
+        });
+        void p;
+      });
+    }
+
+    // -------------------- 8. OUTRO (Double-Ruled Colophon Finale Poster) --------------------
+    else {
+      const outerFrame = el('div', '', {
+        position: 'absolute',
+        inset: (IS_WIDE ? '22px' : '24px'),
+        border: '8px solid ' + pal.rule,
+        pointerEvents: 'none'
+      });
+      const innerFrame = el('div', '', {
+        position: 'absolute',
+        inset: (IS_WIDE ? '36px' : '40px'),
+        border: '2px solid ' + pal.rule,
+        pointerEvents: 'none'
+      });
+      bgLayer.appendChild(outerFrame);
+      bgLayer.appendChild(innerFrame);
+
+      const outroBox = el('div', '', {
+        position: 'absolute',
+        left: IS_WIDE ? '40px' : '16px',
+        top: IS_WIDE ? '40px' : '60px',
+        width: (SAFE.width - (IS_WIDE ? 80 : 32)) + 'px',
+        height: (SAFE.height - (IS_WIDE ? 80 : 120)) + 'px',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'center',
+        gap: IS_WIDE ? '28px' : '30px'
+      });
+
+      const smallTag = s.small || s.label;
+      if (smallTag) {
+        outroBox.appendChild(textEl('div', smallTag, 'stamp-slug', {
+          fontSize: (IS_WIDE ? 48 : 56) + 'px',
+          background: pal.stampBg,
+          color: pal.stampFg
+        }));
+      }
+      outroBox.appendChild(el('div', 'brass-rule-double', { borderColor: pal.rule }));
+
+      const lockup = buildHeroClaimDom(s.lines, pal, {
+        setupPx: IS_WIDE ? 82 : 80,
+        heroPx: IS_WIDE ? 196 : 168,
+        tailPx: IS_WIDE ? 90 : 86,
+        stamped: true,
+        gap: 20
+      });
+      outroBox.appendChild(lockup.root);
+
+      const bottomSealBar = el('div', 'hatch-bar', {
+        background: makeHatchStyle(pal.rule),
+        marginTop: '14px'
+      });
+      outroBox.appendChild(bottomSealBar);
+      chaseInner.appendChild(outroBox);
+      fitTargets.push(outroBox);
+
+      animHooks.push((lt, prog) => {
+        const p = easePress(lt / 0.50);
+        if (lockup.heroWrap) {
+          lockup.heroWrap.style.transform = 'translate3d(' + ((1 - p) * -36).toFixed(2) + 'px, 0, 0) scale(' + (0.87 + 0.13 * p).toFixed(4) + ')';
+        }
+        bottomSealBar.style.transform = 'translate3d(' + ((prog - 0.5) * 24).toFixed(2) + 'px, 0, 0)';
+      });
+    }
+
+    scenesRoot.appendChild(layer);
+    return {
+      meta: st,
+      layer,
+      bgLayer,
+      chaseWin,
+      chaseInner,
+      gaugeBar,
+      fitTargets,
+      updateLocal(localT) {
+        const lt = clamp(localT, 0, st.dur);
+        const prog = clamp(lt / st.dur, 0, 1);
+        gaugeBar.style.transform = 'scaleX(' + prog.toFixed(4) + ')';
+        for (let i = 0; i < animHooks.length; i++) {
+          animHooks[i](lt, prog);
+        }
+      }
+    };
+  }
+
+  const compiled = sceneTimeline.map(compileScene);
+
+  // Deterministic fit pass after fonts load: prevents overflow on arbitrarily long text while enforcing min px.
+  function fitSceneLayouts() {
+    compiled.forEach((c) => {
+      c.layer.style.display = 'block';
+      c.layer.style.clipPath = 'none';
+      c.layer.style.transform = 'none';
+      c.chaseInner.style.transform = 'none';
+      c.updateLocal(c.meta.dur * 0.5);
+
+      c.fitTargets.forEach((box) => {
+        const scalable = Array.from(box.querySelectorAll('[data-base-size]'));
+        if (!scalable.length) return;
+        let factor = 1.0;
+        for (let step = 0; step < 10; step++) {
+          const overH = box.scrollHeight > box.clientHeight + 3;
+          const overW = box.scrollWidth > box.clientWidth + 3;
+          if (!overH && !overW) break;
+          factor *= 0.92;
+          scalable.forEach((node) => {
+            const base = Number(node.dataset.baseSize);
+            const minS = Number(node.dataset.minSize) || MIN_BODY_PX;
+            const next = Math.max(minS, Math.floor(base * factor));
+            node.style.fontSize = next + 'px';
+          });
+        }
+      });
+      c.layer.style.display = 'none';
+    });
+  }
+
+  // Active layer descriptors for accurate, disjoint bounding-box queries in STAGE.texts(t).
+  let currentRenderedT = null;
+  let activeDescriptors = [];
+
+  function resetLayerStyles(comp) {
+    comp.layer.style.clipPath = 'none';
+    comp.layer.style.transform = 'none';
+    comp.bgLayer.style.transform = 'none';
+    comp.chaseInner.style.transform = 'none';
+  }
+
+  function renderAt(rawT) {
+    const t = clamp(Number(rawT) || 0, 0, TOTAL_DURATION);
+    currentRenderedT = t;
+
+    // Continuous subtle raking studio light drift across the press stock.
+    const lx = Math.sin(t * 0.65) * 34;
+    const ly = Math.cos(t * 0.48) * 24;
+    lightEl.style.transform = 'translate3d(' + lx.toFixed(2) + 'px, ' + ly.toFixed(2) + 'px, 0)';
+
+    for (let i = 0; i < compiled.length; i++) {
+      compiled[i].layer.style.display = 'none';
+    }
+    bladeEl.style.display = 'none';
+    bladeEl2.style.display = 'none';
+    activeDescriptors = [];
+
+    if (!compiled.length) return;
+
+    // Check if t falls inside a boundary transition [cut - transLead, cut + transTrail].
+    const lead = THEME.speed.transLead;
+    const trail = THEME.speed.transTrail;
+    const totalTr = lead + trail;
+    let inTrans = null;
+
+    for (let k = 1; k < compiled.length; k++) {
+      const cut = compiled[k].meta.start;
+      // Only transition if both adjacent scenes are long enough to keep mid & end-0.2 clean.
+      if (t >= cut - lead && t < cut + trail) {
+        inTrans = { outComp: compiled[k - 1], inComp: compiled[k], cut, p: (t - (cut - lead)) / totalTr };
+        break;
+      }
+    }
+
+    if (!inTrans) {
+      let activeIdx = compiled.length - 1;
+      for (let i = 0; i < compiled.length; i++) {
+        if (t < compiled[i].meta.end || i === compiled.length - 1) {
+          activeIdx = i;
+          break;
+        }
+      }
+      const comp = compiled[activeIdx];
+      resetLayerStyles(comp);
+      comp.layer.style.display = 'block';
+      comp.updateLocal(t - comp.meta.start);
+      activeDescriptors.push({
+        comp,
+        clips: [{ left: SAFE.left, top: SAFE.top, right: SAFE.right, bottom: SAFE.bottom }]
+      });
+      return;
+    }
+
+    // Disjoint physical letterpress transition between outComp and inComp.
+    const { outComp, inComp, p } = inTrans;
+    const ep = easeInOutBlade(p);
+    const mode = inComp.meta.transitionType;
+
+    resetLayerStyles(outComp);
+    resetLayerStyles(inComp);
+    outComp.layer.style.display = 'block';
+    inComp.layer.style.display = 'block';
+    outComp.updateLocal(t - outComp.meta.start);
+    inComp.updateLocal(Math.max(0, t - inComp.meta.start + lead));
+
+    if (mode === 'pushX') {
+      // Horizontal Chase Push: incoming sheet pushes outgoing sheet left; chase window clips text inside SAFE.
+      const seamFull = Math.round(WIDTH * (1 - ep));
+      const seamChase = Math.round(SAFE.width * (1 - ep));
+
+      outComp.bgLayer.style.transform = 'translate3d(' + (-WIDTH * ep).toFixed(2) + 'px, 0, 0)';
+      inComp.bgLayer.style.transform = 'translate3d(' + seamFull.toFixed(2) + 'px, 0, 0)';
+      outComp.layer.style.clipPath = 'inset(0px ' + (WIDTH - seamFull) + 'px 0px 0px)';
+      inComp.layer.style.clipPath = 'inset(0px 0px 0px ' + seamFull + 'px)';
+
+      outComp.chaseInner.style.transform = 'translate3d(' + (-SAFE.width * ep).toFixed(2) + 'px, 0, 0)';
+      inComp.chaseInner.style.transform = 'translate3d(' + seamChase.toFixed(2) + 'px, 0, 0)';
+
+      bladeEl.style.display = 'block';
+      Object.assign(bladeEl.style, { left: (seamFull - 5) + 'px', top: '0px', width: '10px', height: HEIGHT + 'px' });
+
+      const cutX = clamp(seamFull, SAFE.left, SAFE.right);
+      activeDescriptors.push({
+        comp: outComp,
+        clips: [{ left: SAFE.left, top: SAFE.top, right: Math.min(SAFE.right, SAFE.left + seamChase, cutX), bottom: SAFE.bottom }]
+      });
+      activeDescriptors.push({
+        comp: inComp,
+        clips: [{ left: Math.max(SAFE.left, SAFE.left + seamChase, cutX), top: SAFE.top, right: SAFE.right, bottom: SAFE.bottom }]
+      });
+    } else if (mode === 'advanceY') {
+      // Galley Sheet Advance: incoming galley pushes upward from bottom.
+      const seamFull = Math.round(HEIGHT * (1 - ep));
+      const seamChase = Math.round(SAFE.height * (1 - ep));
+
+      outComp.bgLayer.style.transform = 'translate3d(0, ' + (-HEIGHT * ep).toFixed(2) + 'px, 0)';
+      inComp.bgLayer.style.transform = 'translate3d(0, ' + seamFull.toFixed(2) + 'px, 0)';
+      outComp.layer.style.clipPath = 'inset(0px 0px ' + (HEIGHT - seamFull) + 'px 0px)';
+      inComp.layer.style.clipPath = 'inset(' + seamFull + 'px 0px 0px 0px)';
+
+      outComp.chaseInner.style.transform = 'translate3d(0, ' + (-SAFE.height * ep).toFixed(2) + 'px, 0)';
+      inComp.chaseInner.style.transform = 'translate3d(0, ' + seamChase.toFixed(2) + 'px, 0)';
+
+      bladeEl.style.display = 'block';
+      Object.assign(bladeEl.style, { left: '0px', top: (seamFull - 5) + 'px', width: WIDTH + 'px', height: '10px' });
+
+      const cutY = clamp(seamFull, SAFE.top, SAFE.bottom);
+      activeDescriptors.push({
+        comp: outComp,
+        clips: [{ left: SAFE.left, top: SAFE.top, right: SAFE.right, bottom: Math.min(SAFE.bottom, SAFE.top + seamChase, cutY) }]
+      });
+      activeDescriptors.push({
+        comp: inComp,
+        clips: [{ left: SAFE.left, top: Math.max(SAFE.top, SAFE.top + seamChase, cutY), right: SAFE.right, bottom: SAFE.bottom }]
+      });
+    } else if (mode === 'guillotine') {
+      // Guillotine Brass Wipe: sweeps from incoming text side so incoming headline is revealed immediately.
+      const inHasLeftImage = IS_WIDE && inComp.meta.type === 'say' &&
+        Array.isArray(inComp.meta.data.images) && inComp.meta.data.images.length > 0 &&
+        (inComp.meta.index % 2 === 0);
+
+      if (!inHasLeftImage) {
+        const bladeX = Math.round(WIDTH * ep);
+        inComp.layer.style.clipPath = 'inset(0px ' + (WIDTH - bladeX) + 'px 0px 0px)';
+        outComp.layer.style.clipPath = 'inset(0px 0px 0px ' + bladeX + 'px)';
+
+        bladeEl.style.display = 'block';
+        Object.assign(bladeEl.style, { left: (bladeX - 6) + 'px', top: '0px', width: '12px', height: HEIGHT + 'px' });
+
+        const safeBlade = clamp(bladeX, SAFE.left, SAFE.right);
+        activeDescriptors.push({
+          comp: inComp,
+          clips: [{ left: SAFE.left, top: SAFE.top, right: safeBlade, bottom: SAFE.bottom }]
+        });
+        activeDescriptors.push({
+          comp: outComp,
+          clips: [{ left: safeBlade, top: SAFE.top, right: SAFE.right, bottom: SAFE.bottom }]
+        });
+      } else {
+        const bladeX = Math.round(WIDTH * (1 - ep));
+        inComp.layer.style.clipPath = 'inset(0px 0px 0px ' + bladeX + 'px)';
+        outComp.layer.style.clipPath = 'inset(0px ' + (WIDTH - bladeX) + 'px 0px 0px)';
+
+        bladeEl.style.display = 'block';
+        Object.assign(bladeEl.style, { left: (bladeX - 6) + 'px', top: '0px', width: '12px', height: HEIGHT + 'px' });
+
+        const safeBlade = clamp(bladeX, SAFE.left, SAFE.right);
+        activeDescriptors.push({
+          comp: outComp,
+          clips: [{ left: SAFE.left, top: SAFE.top, right: safeBlade, bottom: SAFE.bottom }]
+        });
+        activeDescriptors.push({
+          comp: inComp,
+          clips: [{ left: safeBlade, top: SAFE.top, right: SAFE.right, bottom: SAFE.bottom }]
+        });
+      }
+    } else {
+      // Split-Chase Parting: center horizontal rules part upward & downward to reveal next plate inside.
+      const midY = HEIGHT / 2;
+      const halfSpan = Math.round(midY * ep);
+      const topEdge = Math.round(midY - halfSpan);
+      const botEdge = Math.round(midY + halfSpan);
+
+      inComp.layer.style.clipPath = 'inset(' + topEdge + 'px 0px ' + (HEIGHT - botEdge) + 'px 0px)';
+      outComp.layer.style.clipPath =
+        'polygon(0px 0px, ' + WIDTH + 'px 0px, ' + WIDTH + 'px ' + topEdge + 'px, 0px ' + topEdge + 'px, ' +
+        '0px ' + botEdge + 'px, ' + WIDTH + 'px ' + botEdge + 'px, ' + WIDTH + 'px ' + HEIGHT + 'px, 0px ' + HEIGHT + 'px)';
+
+      bladeEl.style.display = 'block';
+      Object.assign(bladeEl.style, { left: '0px', top: (topEdge - 4) + 'px', width: WIDTH + 'px', height: '8px' });
+      bladeEl2.style.display = 'block';
+      Object.assign(bladeEl2.style, { left: '0px', top: (botEdge - 4) + 'px', width: WIDTH + 'px', height: '8px' });
+
+      const sTop = clamp(topEdge, SAFE.top, SAFE.bottom);
+      const sBot = clamp(botEdge, SAFE.top, SAFE.bottom);
+      activeDescriptors.push({
+        comp: inComp,
+        clips: [{ left: SAFE.left, top: sTop, right: SAFE.right, bottom: sBot }]
+      });
+      activeDescriptors.push({
+        comp: outComp,
+        clips: [
+          { left: SAFE.left, top: SAFE.top, right: SAFE.right, bottom: sTop },
+          { left: SAFE.left, top: sBot, right: SAFE.right, bottom: SAFE.bottom }
+        ]
+      });
+    }
+  }
+
+  // Measure visible glyph bounding boxes in exact stage pixels.
+  const measureRange = document.createRange();
+  function collectTextsAt(t) {
+    if (t !== undefined && t !== null) {
+      const clamped = clamp(Number(t) || 0, 0, TOTAL_DURATION);
+      if (currentRenderedT !== clamped) renderAt(clamped);
+    } else if (currentRenderedT === null) {
+      renderAt(0);
+    }
+
+    const stageRect = stageEl.getBoundingClientRect();
+    const scaleX = (stageRect.width || WIDTH) / WIDTH;
+    const scaleY = (stageRect.height || HEIGHT) / HEIGHT;
+    const results = [];
+
+    activeDescriptors.forEach((desc) => {
+      const nodes = desc.comp.layer.querySelectorAll('[data-stage-text]');
+      nodes.forEach((node) => {
+        const txt = node.textContent;
+        if (!txt || !txt.trim()) return;
+        measureRange.selectNodeContents(node);
+        let r = measureRange.getBoundingClientRect();
+        if (!r || r.width < 1 || r.height < 1) {
+          r = node.getBoundingClientRect();
+        }
+        const rx1 = (r.left - stageRect.left) / scaleX;
+        const ry1 = (r.top - stageRect.top) / scaleY;
+        const rx2 = rx1 + r.width / scaleX;
+        const ry2 = ry1 + r.height / scaleY;
+
+        for (let ci = 0; ci < desc.clips.length; ci++) {
+          const cl = desc.clips[ci];
+          const ix1 = Math.max(0, cl.left, rx1);
+          const iy1 = Math.max(0, cl.top, ry1);
+          const ix2 = Math.min(WIDTH, cl.right, rx2);
+          const iy2 = Math.min(HEIGHT, cl.bottom, ry2);
+          const iw = ix2 - ix1;
+          const ih = iy2 - iy1;
+          if (iw >= 4 && ih >= 4) {
+            results.push({
+              text: txt,
+              x: Math.round(ix1 * 100) / 100,
+              y: Math.round(iy1 * 100) / 100,
+              w: Math.round(iw * 100) / 100,
+              h: Math.round(ih * 100) / 100
+            });
+            break;
+          }
+        }
+      });
+    });
+
+    return results;
+  }
+
+  // Wait for all local fonts and referenced images, run deterministic fit, and render t=0.
+  const readyPromise = (async function () {
+    const fontLoads = [
+      "400 80px 'BlackHanSans'",
+      "400 56px 'DoHyeon'",
+      "400 52px 'IBMPlexKR'",
+      "700 64px 'IBMPlexKR'",
+      "400 72px 'SongMyung'",
+      "400 44px 'GowunBatang'",
+      "700 44px 'GowunBatang'",
+      "400 42px 'NanumCoding'"
+    ].map((spec) => (document.fonts && document.fonts.load ? document.fonts.load(spec) : Promise.resolve()));
+
+    const imgLoads = allImageEls.map((img) => {
+      if (img.complete && img.naturalWidth > 0) {
+        return img.decode ? img.decode().catch(() => {}) : Promise.resolve();
+      }
+      return new Promise((resolve) => {
+        img.onload = () => {
+          if (img.decode) img.decode().catch(() => {}).finally(resolve);
+          else resolve();
+        };
+        img.onerror = () => resolve();
+      });
+    });
+
+    await Promise.all(fontLoads);
+    if (document.fonts && document.fonts.ready) {
+      await document.fonts.ready;
+    }
+    await Promise.all(imgLoads);
+
+    fitSceneLayouts();
+    renderAt(0);
+
+    // Optional real-time preview loop when ?play=1 is present.
+    if (PARAMS.play && TOTAL_DURATION > 0) {
+      let t0 = null;
+      const tick = (now) => {
+        if (t0 === null) t0 = now;
+        const elapsed = ((now - t0) / 1000) % TOTAL_DURATION;
+        renderAt(elapsed);
+        window.requestAnimationFrame(tick);
+      };
+      window.requestAnimationFrame(tick);
+    }
+  })();
+
+  window.STAGE = {
+    name: THEME.name,
+    fps: 30,
+    width: WIDTH,
+    height: HEIGHT,
+    duration: TOTAL_DURATION,
+    scenes: sceneTimeline.map((s) => ({
+      id: s.id,
+      type: s.type,
+      start: s.start,
+      end: s.end
+    })),
+    ready: readyPromise,
+    seek(t) {
+      renderAt(t);
+      return Promise.resolve();
+    },
+    texts(t) {
+      return collectTextsAt(t);
+    }
+  };
+})();
+</script>
+</body>
+</html>

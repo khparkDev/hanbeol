@@ -1,0 +1,17 @@
+{
+  "name": "Razor Cut",
+  "about": "the recording fills the frame; for showing an app or a game",
+  "fits": {
+    "picture": 1,
+    "compare": 0.9,
+    "quote": 0.3,
+    "numbers": 0.3,
+    "talk": 0.1,
+    "steps": 0.1,
+    "doc": 0.1
+  },
+  "sound": {
+    "mood": "drive",
+    "cut": "whoosh"
+  }
+}

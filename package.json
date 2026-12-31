@@ -1,0 +1,19 @@
+{
+  "name": "video-tool",
+  "version": "0.1.0",
+  "private": true,
+  "description": "One script in, a set of YouTube videos out",
+  "type": "module",
+  "bin": {
+    "vt": "bin/cli.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test/unit.test.mjs test/render.test.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

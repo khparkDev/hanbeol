@@ -1,0 +1,34 @@
+# Making a template
+
+A template is a folder: `templates/<id>/template.html` and `templates/<id>/template.json`. No build step.
+
+## template.html
+The page is opened as `template.html?data=video&format=wide|tall` and gets the script from `data/video.js` as `window.VIDEO`. Pictures are `media/<name>`, fonts are `fonts/<file>`. It must not call the network.
+
+It exposes one object:
+
+```js
+window.STAGE = {
+  width, height, fps: 30, duration,       // seconds, equal to the sum of scene.dur
+  scenes: [{ id, type, start, end }],
+  ready,                                   // Promise: fonts and pictures are loaded
+  seek(t),                                 // draw the moment t; may return a Promise
+  texts(t),                                // [{ text, x, y, w, h }] visible text in screen px
+}
+```
+
+Rules that keep renders right:
+
+1. **The picture depends on `t` alone.** Frames are drawn by several browsers in any order. No `Math.random`, `Date`, CSS transitions, autoplaying animation or `requestAnimationFrame` state.
+2. **Show pictures with `<img src="media/...">`.** A video clip arrives as an image name; the tool puts the right frame into that `<img>` after every `seek`. CSS backgrounds and canvas copies will stay on the first frame.
+3. Handle all eight scene types, a missing `images`, one to five `items`, and long lines.
+4. In `tall`, keep text out of the right 130 px, bottom 340 px and top 150 px. The Shorts buttons cover them.
+5. With `play=1` in the address, scale to the window and play in real time.
+
+## template.json
+```json
+{ "name": "Riso Press", "about": "one line for people choosing", "fits": { "steps": 1, "doc": 1, "talk": 0.4 }, "sound": { "mood": "bright", "cut": "print" } }
+```
+`fits` says how well the template suits each kind of screen time, 0 to 1: `talk`, `picture`, `quote`, `compare`, `steps`, `doc`, `numbers`. The highest total wins when the script says `"template": "auto"`. `mood` is `calm`, `bright` or `drive`; `cut` is `paper`, `print`, `stamp`, `whoosh` or `none`.
+
+Run `node bin/cli.mjs check <script> -t <id>` on all examples before sharing it.

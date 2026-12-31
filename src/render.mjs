@@ -1,0 +1,45 @@
+// Frames -> chunks -> one mp4. Finished chunks are kept, so a stopped render continues where it was.
+import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import crypto from 'node:crypto'; import { spawn } from 'node:child_process';
+import { FPS } from './script.mjs'; import { open, run, serve, clipFrames } from './stage.mjs'; import { soundtrack } from './sound.mjs';
+const CHUNK = 90, COLOR = ['-vf', 'scale=in_range=pc:in_color_matrix=bt601:out_range=tv:out_color_matrix=bt709,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'];
+
+export async function render({ template, comp, format, script, out, cache, workers, onProgress = () => { } }) {
+  const frames = await clipFrames(comp.clips, cache), srv = await serve(template, comp, frames), total = Math.round(comp.duration * FPS);
+  const files = [...Object.values(comp.media), ...Object.values(comp.clips).map(c => c.file)].map(f => { const s = fs.statSync(f); return f + s.size + s.mtimeMs });
+  const id = crypto.createHash('sha1').update(JSON.stringify([comp.video, comp.clips, files, format, CHUNK, 'v1'])).update(fs.readFileSync(path.join(template.dir, 'template.html'))).digest('hex').slice(0, 16), dir = path.join(cache, 'chunks', id);
+  fs.mkdirSync(dir, { recursive: true }); fs.mkdirSync(path.dirname(out), { recursive: true });
+  const jobs = Array.from({ length: Math.ceil(total / CHUNK) }, (_, i) => ({ i, from: i * CHUNK, to: Math.min(total, (i + 1) * CHUNK), file: path.join(dir, String(i).padStart(4, '0') + '.mp4') })), todo = jobs.filter(j => !fs.existsSync(j.file));
+  let done = jobs.filter(j => !todo.includes(j)).reduce((n, j) => n + j.to - j.from, 0); const problems = new Set, tries = {}; let failed = null;
+  const work = async () => {
+    let s = null;
+    try {
+      while (todo.length && !failed) {
+        const j = todo.shift(), before = done;
+        try {
+          s ??= await open(srv.url, format, frames);
+          const tmp = j.file + '.part', ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(FPS), '-i', '-', ...COLOR, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '17', '-threads', '2', '-f', 'mp4', tmp], { stdio: ['pipe', 'ignore', 'pipe'], windowsHide: true });
+          let err = ''; ff.stderr.on('data', d => err += d); ff.stdin.on('error', () => { }); const end = new Promise((ok, no) => { ff.on('error', no); ff.on('close', c => c ? no(Error('ffmpeg: ' + err.slice(-600))) : ok()) }); end.catch(() => { });
+          try { for (let f = j.from; f < j.to; f++) { await s.seek(f / FPS); if (!ff.stdin.write(await s.shot())) await Promise.race([new Promise(r => ff.stdin.once('drain', r)), end]); onProgress(++done, total) } ff.stdin.end(); await end } catch (e) { ff.kill(); throw e }
+          fs.renameSync(tmp, j.file); s.problems.forEach(p => problems.add(p));
+        } catch (e) { done = before; await s?.close().catch(() => { }); s = null; tries[j.i] = (tries[j.i] || 0) + 1; if (tries[j.i] > 2) failed = e; else todo.unshift(j) }
+      }
+    } finally { await s?.close() }
+  };
+  try { await Promise.all(Array.from({ length: Math.min(workers || Math.max(1, Math.min(4, os.cpus().length >> 1)), todo.length) }, work)) } finally { srv.close() }
+  if (failed) throw failed;
+  const listFile = path.join(dir, 'list.txt'); fs.writeFileSync(listFile, jobs.map(j => `file '${j.file.replace(/\\/g, '/').replace(/'/g, "'\\''")}'`).join('\n'));
+  // sound
+  const m = script.music, own = typeof m === 'string' && /\.\w{2,4}$/.test(m) ? path.resolve(script.dir, m) : null, cuts = []; let t = 0; for (const s of comp.video.scenes) { if (t) cuts.push(t); t += s.dur }
+  if (own && !fs.existsSync(own)) throw Error(`music file not found: ${m}`);
+  const pcm = path.join(dir, 'sound.f32'); fs.writeFileSync(pcm, soundtrack(comp.duration, cuts, { mood: !own && typeof m === 'string' ? m : template.sound?.mood, cut: template.sound?.cut, music: m !== false && !own }));
+  const inputs = ['-f', 'f32le', '-ar', '48000', '-ac', '2', '-i', pcm], level = 'loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000';
+  if (own) inputs.push('-stream_loop', '-1', '-i', own);
+  const graph = own ? `[2:a]atrim=0:${comp.duration},afade=t=out:st=${Math.max(0, comp.duration - 1.5)}:d=1.5[m];[1:a][m]amix=inputs=2:normalize=0,${level}[a]` : `[1:a]${m === false && template.sound?.cut === 'none' ? 'anull' : level}[a]`;
+  await run('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', listFile, ...inputs, '-filter_complex', graph, '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-t', String(comp.duration), '-movflags', '+faststart', out]);
+  return { frames: total, problems: [...problems], short: Object.values(frames).filter(f => f.short).map(f => `${path.basename(f.file)} runs out ${f.short}s early, its last frame is held`) };
+}
+/** 1280x720 thumbnail from the wide layout. */
+export async function thumbnail({ template, comp, out, cache, at }) {
+  const frames = await clipFrames(comp.clips, cache), srv = await serve(template, comp, frames);
+  try { const s = await open(srv.url, 'wide', frames); try { await s.seek(at ?? Math.min(comp.video.scenes[0].dur * .7, 2.5)); await run('ffmpeg', ['-v', 'error', '-y', '-f', 'mjpeg', '-i', '-', '-vf', 'scale=1280:720:flags=lanczos', '-q:v', '2', out], await s.shot(97)) } finally { await s.close() } } finally { srv.close() }
+}
