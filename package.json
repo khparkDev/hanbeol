@@ -11,7 +11,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --test test/unit.test.mjs test/render.test.mjs"
+    "test": "node --test"
   },
   "dependencies": {
     "playwright-core": "^1.66.1"

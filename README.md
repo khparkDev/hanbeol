@@ -34,6 +34,8 @@ node bin/cli.mjs make    examples/ai-review/script.json     # make everything
 - `music` is a sound file, `"calm"`, `"bright"`, `"drive"`, or `false`.
 - `"in": "wide"` keeps a scene out of the Short.
 
+Files must sit in the script's folder; `--allow-outside` lifts that for scripts you trust.
+
 To make a template, see [docs/templates.md](docs/templates.md).
 
 ## License

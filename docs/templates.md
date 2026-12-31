@@ -23,7 +23,9 @@ Rules that keep renders right:
 2. **Show pictures with `<img src="media/...">`.** A video clip arrives as an image name; the tool puts the right frame into that `<img>` after every `seek`. CSS backgrounds and canvas copies will stay on the first frame.
 3. Handle all eight scene types, a missing `images`, one to five `items`, and long lines.
 4. In `tall`, keep text out of the right 130 px, bottom 340 px and top 150 px. The Shorts buttons cover them.
-5. With `play=1` in the address, scale to the window and play in real time.
+5. `seek` must also work when called in real time: `preview` plays the page that way.
+
+6. When `VIDEO.thumbnail` is true the page is a still for a YouTube thumbnail (wide, one `hook` scene, photographed at 2.5 s). Fill it: the longest line spans most of the width, nothing important sits bottom right where YouTube puts the length.
 
 ## template.json
 ```json
