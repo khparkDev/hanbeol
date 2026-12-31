@@ -1,6 +1,6 @@
 // Frames -> chunks -> one mp4. Chunks begin where scenes begin, so a seam between two browsers falls on a cut. Finished chunks are kept, so a stopped render continues where it was.
 import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import crypto from 'node:crypto'; import { spawn } from 'node:child_process';
-import { FPS } from './script.mjs'; import { open, run, serve, clipFrames, track, input } from './stage.mjs'; import { soundtrack } from './sound.mjs';
+import { FPS, input } from './script.mjs'; import { open, run, serve, clipFrames, track } from './stage.mjs'; import { soundtrack } from './sound.mjs';
 const COLOR = ['-vf', 'scale=in_range=pc:in_color_matrix=bt601:out_range=tv:out_color_matrix=bt709,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'];
 
 export async function render({ template, comp, format, script, out, cache, workers, chunk = 240, onProgress = () => { } }) {
@@ -30,7 +30,7 @@ export async function render({ template, comp, format, script, out, cache, worke
   const srv = await serve(template, comp, frames);
   try { await Promise.all(Array.from({ length: Math.min(workers || Math.max(1, Math.min(4, os.cpus().length >> 1)), todo.length) }, work)) } finally { srv.close() }
   if (failed) throw failed;
-  const listFile = path.join(dir, 'list.txt'); fs.writeFileSync(listFile, jobs.map(j => `file '${(path.sep === '\\' ? j.file.replaceAll('\\', '/') : j.file).replace(/'/g, "'\\''")}'`).join('\n'));
+  const listFile = path.join(dir, 'list.txt'); fs.writeFileSync(listFile, jobs.map(j => `file '${path.basename(j.file)}'`).join('\n'));
   // sound
   const m = script.music, own = m?.file, cuts = []; let t = 0; for (const s of comp.video.scenes) { if (t) cuts.push(t); t += s.dur }
   const pcm = path.join(dir, 'sound.f32'); fs.writeFileSync(pcm, soundtrack(comp.duration, cuts, { mood: !own && typeof m === 'string' ? m : template.sound?.mood, cut: template.sound?.cut, music: m !== false && !own }));
@@ -46,6 +46,6 @@ export async function render({ template, comp, format, script, out, cache, worke
 }
 /** 1280x720 thumbnail from the wide layout. */
 export async function thumbnail({ template, comp, out, cache, at }) {
-  const frames = await clipFrames(comp.clips, cache), srv = await serve(template, comp, frames);
-  try { const s = await open(srv.url, 'wide', frames); try { await s.seek(at ?? Math.min(comp.video.scenes[0].dur * .7, 2.5)); await run('ffmpeg', ['-v', 'error', '-y', '-f', 'mjpeg', '-i', '-', '-vf', 'scale=1280:720:flags=lanczos', '-q:v', '2', out], await s.shot(97)) } finally { await s.close() } } finally { srv.close() }
+  const frames = await clipFrames(comp.clips, cache), srv = await serve(template, comp, frames); fs.mkdirSync(path.dirname(out), { recursive: true });
+  try { const s = await open(srv.url, 'wide', frames); try { await s.seek(at ?? Math.min(comp.video.scenes[0].dur * .7, 2.5)); await run('ffmpeg', ['-v', 'error', '-y', '-f', 'mjpeg', '-i', '-', '-vf', 'scale=1280:720:flags=lanczos', '-q:v', '2', '-update', '1', out], await s.shot(97)); return { problems: [...new Set(s.problems)] } } finally { await s.close() } } finally { srv.close() }
 }

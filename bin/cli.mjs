@@ -22,7 +22,7 @@ async function main() {
   const script = load(file, { outside: o['allow-outside'] }), formats = o.format ? [o.format] : [].concat(script.formats || ['wide', 'tall']), out = path.resolve(o.out || path.join(script.dir, 'out')), cache = path.join(out, '.cache');
   const comps = Object.fromEntries(formats.map(f => [f, compile(script, f)])), { template, why } = pick(comps[formats[0]].video, o.template || script.template || 'auto');
   console.log(`template  ${template.id} (${why})`);
-  if (cmd === 'preview') { const c = comps[formats[0]], s = await serve(template, c, await clipFrames(c.clips, cache)); console.log(`open      ${s.url}/?format=${formats[0]}\nCtrl+C to stop`); return }
+  if (cmd === 'preview') { for (const f of formats) console.log(`${f}      ${(await serve(template, comps[f], await clipFrames(comps[f].clips, cache))).url}/`); console.log('Ctrl+C to stop'); return }
   if (cmd === 'check') { const r = await Promise.all(formats.map(f => check({ template, comp: comps[f], format: f, cache }))); r.forEach(({ bad }, i) => { console.log(`${formats[i]}      ${bad.length ? bad.length + ' to look at' : 'ok'}`); bad.forEach(b => console.log('  - ' + b)) }); if (r.some(q => q.bad.length)) process.exitCode = 1; return }
   const t0 = Date.now(), name = path.basename(file).replace(/\.json$/i, '');
   for (const f of formats) {
@@ -31,6 +31,6 @@ async function main() {
     const p = publish(script, f, c.outline, c.duration); fs.writeFileSync(path.join(out, `${name}-${f}.txt`), p.title + '\n\n' + p.description + '\n');
     console.log(`${process.stdout.isTTY ? '\r' : ''}${f}      ${mp4} (${c.duration.toFixed(1)}s${p.chapters.length ? `, ${p.chapters.length} chapters` : ''})`); [...r.short, ...p.warn, ...r.problems].forEach(w => console.log('  - ' + w));
   }
-  const tc = script.thumb ? compile({ ...script, scenes: [script.thumb] }, 'wide') : comps.wide || compile(script.scenes.some(s => !s.in || [].concat(s.in).includes('wide')) ? script : { ...script, scenes: script.scenes.map(s => ({ ...s, in: undefined })) }, 'wide'), th = path.join(out, `${name}-thumbnail.jpg`); tc.video.thumbnail = !!script.thumb; await thumbnail({ template, comp: tc, out: th, cache, at: script.thumbnail?.at }); console.log(`thumb     ${th}\ndone in ${Math.round((Date.now() - t0) / 1000)}s`);
+  const tc = script.thumb ? compile({ ...script, scenes: [script.thumb] }, 'wide') : comps.wide || compile(script.scenes.some(s => !s.in || [].concat(s.in).includes('wide')) ? script : { ...script, scenes: script.scenes.map(s => ({ ...s, in: undefined })) }, 'wide'), th = path.join(out, `${name}-thumbnail.jpg`); tc.video.thumbnail = !!script.thumb; const tr = await thumbnail({ template, comp: tc, out: th, cache, at: script.thumbnail?.at }); console.log(`thumb     ${th}`); tr.problems.forEach(w => console.log('  - ' + w)); console.log(`done in ${Math.round((Date.now() - t0) / 1000)}s`);
 }
 main().catch(e => { console.error(e instanceof ScriptError ? e.message : 'Failed: ' + e.message); process.exitCode = 1 });

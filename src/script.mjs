@@ -20,8 +20,11 @@ export function readingTime(scene, format) {
   return Math.round(Math.max(floor, Math.min(12, base + per * cjk + per * .45 * latin + extra)) * 10) / 10;
 }
 
+/** Media files are untrusted: ffmpeg may open that one file, as real media. Playlists, which name other files, are refused. */
+export const input = file => ['-protocol_whitelist', 'file', '-format_whitelist', 'mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,wav,w64,mp3,aac,flac,ogg,aiff', '-i', file];
+
 function seconds(file) {
-  const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=codec_type:format=duration', '-of', 'json', file], { encoding: 'utf8', windowsHide: true });
+  const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=codec_type:format=duration', '-of', 'json', ...input(file)], { encoding: 'utf8', windowsHide: true });
   if (r.error) throw Error('ffprobe is not installed or not on PATH');
   try { const j = JSON.parse(r.stdout); return j.streams?.length && +j.format.duration || 0 } catch { return 0 }
 }
@@ -42,17 +45,18 @@ export function twoLines(lines) {
 /** Reads and checks a script. Files must sit in the script's folder unless `outside` is set: a script may come from a stranger. */
 export function load(file, { outside = false } = {}) {
   let raw;
-  try { raw = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '')) } catch (e) { throw new ScriptError([`${path.basename(file)}: ${e.message}`]) }
+  try { raw = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''), (_, v) => typeof v === 'string' ? v.normalize('NFC') : v) } catch (e) { throw new ScriptError([`${path.basename(file)}: ${e.message}`]) }
   const dir = path.dirname(path.resolve(file)), bad = [];
   if (!obj(raw)) throw new ScriptError(['the file must hold one JSON object']);
   if (!str(raw.title)) bad.push('title: missing');
   if (!Array.isArray(raw.scenes) || !raw.scenes.length) throw new ScriptError([...bad, 'scenes: missing']);
   const locate = (src, at) => { // -> absolute path, or null after naming the problem
-    const f = path.resolve(dir, src); let real;
+    const away = (from, to) => { const rel = path.relative(from, to); return !outside && (rel === '..' || rel.startsWith('..' + path.sep) || path.isAbsolute(rel)) };
+    const no = () => { bad.push(`${at}: ${src} is outside the script folder. If you trust this script, add --allow-outside`); return null };
+    let f = path.resolve(dir, src.replaceAll('\\', '/')), real; if (away(dir, f)) return no(); // before touching the disk
+    if (!fs.existsSync(f)) f = path.resolve(dir, src.replaceAll('\\', '/').normalize('NFD')); // names copied from a Mac
     try { if (!fs.statSync(f).isFile()) throw 0; real = fs.realpathSync(f) } catch { bad.push(`${at}: file not found: ${src}`); return null }
-    const rel = path.relative(fs.realpathSync(dir), real);
-    if (!outside && (rel.startsWith('..') || path.isAbsolute(rel))) { bad.push(`${at}: ${src} is outside the script folder. If you trust this script, add --allow-outside`); return null }
-    return f;
+    return away(fs.realpathSync(dir), real) ? no() : f;
   };
   const media = (m, at) => {
     const o = typeof m === 'string' ? { src: m } : { ...(obj(m) ? m : {}) };
@@ -65,15 +69,15 @@ export function load(file, { outside = false } = {}) {
   const scenes = raw.scenes.map((s, n) => {
     const at = `scene ${n + 1}${str(s?.id) ? ` (${s.id})` : ''}`, had = bad.length;
     if (!obj(s) || !Object.hasOwn(TYPES, s.type)) { bad.push(`${at}: type must be one of ${Object.keys(TYPES).join(', ')}`); return s }
-    for (const k of TYPES[s.type]) if (!s[k] || (Array.isArray(s[k]) && !s[k].length)) bad.push(`${at}: needs "${k}"`);
+    for (const k of TYPES[s.type]) if (!s[k] || (Array.isArray(s[k]) && !s[k].length) || (typeof s[k] === 'string' && !s[k].trim())) bad.push(`${at}: needs "${k}"`);
     for (const k of ['lines', 'items', 'rows', 'images']) if (s[k] !== undefined && !Array.isArray(s[k])) bad.push(`${at}: "${k}" must be a list`);
     for (const k of ['id', 'label', 'text', 'who', 'small', 'file', 'chapter']) if (!opt(s[k])) bad.push(`${at}: "${k}" must be text`);
     if (Array.isArray(s.lines) && !s.lines.every(str)) bad.push(`${at}: every entry of "lines" must be text`);
     if (s.lines?.length > 3) bad.push(`${at}: at most 3 lines on screen, split the scene`);
     if (s.items?.length > 5) bad.push(`${at}: at most 5 items`);
     if (s.dur !== undefined && !(typeof s.dur === 'number' && s.dur >= 1 && s.dur <= 60)) bad.push(`${at}: dur must be 1-60 seconds`);
-    for (const f of [].concat(s.in ?? [])) if (!Object.hasOwn(FORMATS, f)) bad.push(`${at}: "in" knows only wide and tall`);
-    if (ITEM[s.type] && Array.isArray(s.items)) s.items.forEach((i, k) => ITEM[s.type][0](i) || bad.push(`${at}: item ${k + 1} ${ITEM[s.type][1]}`));
+    if (s.in !== undefined && !([].concat(s.in).length && [].concat(s.in).every(f => Object.hasOwn(FORMATS, f)))) bad.push(`${at}: "in" knows only wide and tall`);
+    const [fits, need] = ITEM[s.type] || [obj, 'must be an object']; if (Array.isArray(s.items)) s.items.forEach((i, k) => fits(i) || bad.push(`${at}: item ${k + 1} ${need}`));
     if (s.type === 'doc' && Array.isArray(s.rows)) s.rows.forEach((r, k) => typeof r === 'string' || (obj(r) && typeof r.t === 'string') || bad.push(`${at}: row ${k + 1} must be text or { "t": "text" }`));
     const id = s.id || `s${n + 1}`; if (ids.has(id)) bad.push(`${at}: id is used twice`); ids.add(id);
     let voice;
@@ -97,10 +101,10 @@ export function load(file, { outside = false } = {}) {
   else if (th) {
     if (th.at !== undefined && !(Number.isFinite(th.at) && th.at >= 0)) bad.push('thumbnail: "at" must be a number of seconds');
     if (!opt(th.label)) bad.push('thumbnail: "label" must be text');
-    if (th.lines !== undefined && !(Array.isArray(th.lines) && th.lines.length && th.lines.length < 3 && th.lines.every(str))) bad.push('thumbnail: lines must be 1 or 2 short lines');
+    const fine = Array.isArray(th.lines) && th.lines.length > 0 && th.lines.length < 3 && th.lines.every(str); if (th.lines !== undefined && !fine) bad.push('thumbnail: lines must be 1 or 2 short lines');
     if (th.image !== undefined && th.lines === undefined) bad.push('thumbnail: an "image" needs "lines" to go with it');
     const im = th.image !== undefined ? media(th.image, 'thumbnail: image') : null;
-    if (th.lines) thumb = { id: 'thumbnail', type: 'hook', dur: 4, label: th.label, lines: twoLines(th.lines), images: im ? [im] : undefined };
+    if (fine) thumb = { id: 'thumbnail', type: 'hook', dur: 4, label: th.label, lines: twoLines(th.lines), images: im ? [im] : undefined };
   }
   if (bad.length) throw new ScriptError(bad);
   return { ...raw, music, thumb, dir, scenes };
@@ -120,5 +124,5 @@ export function compile(script, format) {
     return { ...rest, dur, images: s.images?.map(use), items: s.items?.map((i, k) => i.image ? { ...i, image: use(i.image, 'i' + k) } : i), rows: s.rows?.map(r => typeof r === 'string' ? { t: r } : r) };
   });
   if (!scenes.length) throw new ScriptError([`no scene is left for "${format}"`]);
-  return { video: { id: 'video', title: script.title, theme: script.theme, scenes }, media, clips, voices, outline, duration: at / FPS };
+  return { video: { id: 'video', title: script.title, theme: script.theme, scenes }, media, clips, voices, outline, format, duration: at / FPS };
 }
