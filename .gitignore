@@ -1,4 +1,2 @@
 node_modules/
 out/
-bench/*.jpg
-bench/*.txt
