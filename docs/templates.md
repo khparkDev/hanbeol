@@ -19,7 +19,7 @@ window.STAGE = {
 
 Rules that keep renders right:
 
-1. **The picture depends on `t` alone.** Frames are drawn by several browsers in any order. No `Math.random`, `Date`, CSS transitions, autoplaying animation or `requestAnimationFrame` state.
+1. **The picture depends on `t` alone.** Frames are drawn by several browsers in any order. No `Math.random`, `Date`, CSS transitions, autoplaying animation or `requestAnimationFrame` state. No `will-change` either: Chromium reuses the old raster scale and edges come out different.
 2. **Show pictures with `<img src="media/...">`.** A video clip arrives as an image name; the tool puts the right frame into that `<img>` after every `seek`. CSS backgrounds and canvas copies will stay on the first frame.
 3. Handle all eight scene types, a missing `images`, one to five `items`, and long lines.
 4. In `tall`, keep text out of the right 130 px, bottom 340 px and top 150 px. The Shorts buttons cover them.

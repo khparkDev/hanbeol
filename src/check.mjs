@@ -1,5 +1,16 @@
 // Looks at the finished picture the way a viewer would: text that is cut, hidden, tiny, or a frame that stands still.
 import { FORMATS } from './script.mjs'; import { open, serve, clipFrames } from './stage.mjs';
+/** Share of the picture that differs between two shots. */
+const differ = (page, a, b, size, over, slack = 0) => page.evaluate(async ([a, b, size, over, slack]) => {
+  const px = await Promise.all([a, b].map(async q => { const i = new Image; i.src = 'data:image/jpeg;base64,' + q; await i.decode(); const c = new OffscreenCanvas(size, size), x = c.getContext('2d'); x.drawImage(i, 0, 0, size, size); return x.getImageData(0, 0, size, size).data }));
+  let n = 0; for (let k = 0; k < px[0].length; k += 4) {
+    let off = true; // slack: a pixel that only moved to its neighbour does not count
+    for (let y = -slack; off && y <= slack; y++) for (let x = -slack; off && x <= slack; x++) { const o = k + (y * size + x) * 4; if (o >= 0 && o < px[1].length) off = Math.abs(px[0][k] - px[1][o]) + Math.abs(px[0][k + 1] - px[1][o + 1]) + Math.abs(px[0][k + 2] - px[1][o + 2]) > over }
+    if (off) n++;
+  }
+  return n / size / size;
+}, [a.toString('base64'), b.toString('base64'), size, over, slack]);
+
 export async function check({ template, comp, format, cache }) {
   const { width: W, height: H } = FORMATS[format], tall = format === 'tall', frames = await clipFrames(comp.clips, cache), srv = await serve(template, comp, frames), bad = [];
   let s;
@@ -20,9 +31,13 @@ export async function check({ template, comp, format, cache }) {
     if (worst[0] > .35) bad.push(`no text for ${worst[0].toFixed(1)}s around ${worst[1].toFixed(1)}s`);
     for (const [k, v] of seen) if (v.length >= 6) bad.push(`${k} (${v[0].toFixed(1)}-${v.at(-1).toFixed(1)}s)`);
     for (const c of st.scenes) { // does the middle of the scene move?
-      const mid = (c.start + c.end) / 2, a = [mid - .5, mid + .5], shots = []; for (const t of a) { await s.seek(t); shots.push((await s.shot(70)).toString('base64')) }
-      const moved = await s.page.evaluate(async ([a, b]) => { const px = await Promise.all([a, b].map(async q => { const i = new Image; i.src = 'data:image/jpeg;base64,' + q; await i.decode(); const c = new OffscreenCanvas(180, 180), x = c.getContext('2d'); x.drawImage(i, 0, 0, 180, 180); return x.getImageData(0, 0, 180, 180).data })); let n = 0; for (let k = 0; k < px[0].length; k += 4) if (Math.abs(px[0][k] - px[1][k]) + Math.abs(px[0][k + 1] - px[1][k + 1]) + Math.abs(px[0][k + 2] - px[1][k + 2]) > 18) n++; return n / 32400 }, shots);
+      const mid = (c.start + c.end) / 2, a = [mid - .5, mid + .5], shots = []; for (const t of a) { await s.seek(t); shots.push(await s.shot(70)) }
+      const moved = await differ(s.page, ...shots, 180, 18);
       if (moved < .005) bad.push(`"${c.id}" stands still (${(moved * 100).toFixed(1)}% of the picture moves in a second)`);
+    }
+    for (const c of st.scenes) { // the same moment must look the same whichever frame was drawn before it (Chromium itself shifts edges by a pixel, up to 0.12%)
+      let worst = 0; for (const t of [c.start + .15, (c.start + c.end) / 2, c.end - .2]) { await s.seek(Math.max(0, t - 1 / 30)); await s.seek(t); const a = await s.shot(95); await s.seek(t > st.d / 2 ? 0 : st.d - .1); await s.shot(20); await s.seek(t); worst = Math.max(worst, await differ(s.page, a, await s.shot(95), 720, 60, 1)) }
+      if (worst > .003) bad.push(`"${c.id}" is drawn differently depending on the frame before it (${(worst * 100).toFixed(2)}%), look for will-change, transitions or kept state`);
     }
     return { bad: [...new Set([...s.problems, ...bad])] };
   } finally { await s?.close(); srv.close() }

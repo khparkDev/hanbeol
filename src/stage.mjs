@@ -60,7 +60,7 @@ export function findBrowser() {
 
 /** One browser process with the template ready. seek() also puts the right clip frame into every <img>. */
 export async function open(url, format, frames = {}) {
-  const { width, height } = FORMATS[format], browser = await chromium.launch({ executablePath: findBrowser(), args: ['--mute-audio', '--force-color-profile=srgb', '--hide-scrollbars'] });
+  const { width, height } = FORMATS[format], browser = await chromium.launch({ executablePath: findBrowser(), args: ['--mute-audio', '--force-color-profile=srgb', '--hide-scrollbars', '--disable-checker-imaging'] });
   const page = await browser.newPage({ viewport: { width, height } }), problems = [];
   page.on('pageerror', e => problems.push('error: ' + e.message.slice(0, 200))); page.on('console', m => m.type() === 'error' && problems.push('console: ' + m.text().slice(0, 200)));
   page.on('request', q => { if (!q.url().startsWith(url) && !/^(data|blob):/.test(q.url())) problems.push('outside request: ' + q.url().slice(0, 120)) });
