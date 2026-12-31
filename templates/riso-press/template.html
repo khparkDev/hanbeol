@@ -452,7 +452,10 @@ function buildRisoTextures() {
     dotsPaperBlue: makeCoarseHalftone('rgba(22, 50, 105, 0.22)', null, 2.4, 14),
     dotsPaperRed: makeCoarseHalftone('rgba(232, 69, 40, 0.34)', null, 3.0, 13),
     dotsPaperTeal: makeCoarseHalftone('rgba(24, 110, 96, 0.34)', null, 3.1, 13),
-    dotsKnockout: makeCoarseHalftone('rgba(252, 248, 240, 0.26)', null, 2.8, 14)
+    dotsKnockout: makeCoarseHalftone('rgba(252, 248, 240, 0.26)', null, 2.8, 14),
+    thumbRed: makeCoarseHalftone('#D6351B', '#F97E63', 5.8, 18),
+    thumbTeal: makeCoarseHalftone('#115A4E', '#4CA898', 5.8, 18),
+    thumbBlue: makeCoarseHalftone('#102654', '#4167B0', 5.6, 18)
   };
 }
 const TEX = buildRisoTextures();
@@ -1961,6 +1964,303 @@ function buildZoneHtml(scene, idx, quad) {
 }
 
 /* =========================================================================
+ * DEDICATED YOUTUBE THUMBNAIL BUILDER (window.VIDEO.thumbnail === true)
+ * ========================================================================= */
+function measureDisplayLineAt100(text) {
+  const probe = document.createElement('span');
+  probe.style.cssText =
+    "position:fixed;left:-9999px;top:-9999px;font-family:'BlackHanSans',sans-serif;" +
+    "font-size:100px;line-height:1.1;white-space:nowrap;visibility:hidden;pointer-events:none";
+  probe.textContent = text;
+  document.body.appendChild(probe);
+  const rc = probe.getBoundingClientRect();
+  probe.remove();
+  return { w: Math.max(20, rc.width), h: Math.max(80, rc.height) };
+}
+
+function splitLineBalancedOrWide(str, preferWideFirst) {
+  const spaces = [];
+  for (let i = 1; i < str.length - 1; i++) {
+    if (str[i] === ' ') spaces.push(i);
+  }
+  if (spaces.length === 0) return null;
+  const targetPos = str.length * (preferWideFirst ? 0.72 : 0.5);
+  let best = spaces[0];
+  for (const sp of spaces) {
+    if (Math.abs(sp - targetPos) < Math.abs(best - targetPos)) best = sp;
+  }
+  return [str.slice(0, best), str.slice(best + 1)];
+}
+
+function buildThumbLoupeEmblem(w, h) {
+  const blue = THEME.colors.inkPrimary;
+  const red = THEME.colors.inkAccent;
+  const teal = THEME.colors.inkTeal;
+  const cream = THEME.colors.paperBright;
+  return `
+    <svg width="${w}" height="${h}" viewBox="0 0 540 360" style="display:block;overflow:visible">
+      <g transform="rotate(2.2 270 180)">
+        <rect x="26" y="24" width="380" height="270" fill="${teal}" opacity="0.38" transform="translate(14,12)"/>
+        <rect x="26" y="24" width="380" height="270" fill="${cream}" stroke="${blue}" stroke-width="8"/>
+        <rect x="64" y="68" width="240" height="24" fill="${blue}" opacity="0.3"/>
+        <rect x="64" y="116" width="290" height="26" fill="${blue}"/>
+        <ellipse cx="220" cy="129" rx="76" ry="26" fill="none" stroke="${red}" stroke-width="8" transform="rotate(-3 220 129)"/>
+        <rect x="64" y="168" width="210" height="24" fill="${blue}" opacity="0.3"/>
+        <rect x="64" y="216" width="275" height="26" fill="${blue}"/>
+        <ellipse cx="195" cy="229" rx="70" ry="25" fill="none" stroke="${red}" stroke-width="8" transform="rotate(2 195 229)"/>
+      </g>
+      <g transform="translate(355, 195)">
+        <circle cx="12" cy="12" r="118" fill="${blue}" opacity="0.28"/>
+        <circle cx="0" cy="0" r="116" fill="${cream}" stroke="${blue}" stroke-width="12"/>
+        <circle cx="5" cy="-4" r="96" fill="none" stroke="${red}" stroke-width="8" stroke-dasharray="20 10"/>
+        <rect x="-64" y="-28" width="128" height="22" fill="${blue}"/>
+        <rect x="-64" y="12" width="114" height="26" fill="${red}"/>
+        <ellipse cx="-6" cy="25" rx="78" ry="34" fill="none" stroke="${red}" stroke-width="8"/>
+        <line x1="82" y1="82" x2="162" y2="162" stroke="${blue}" stroke-width="32" stroke-linecap="square"/>
+        <line x1="88" y1="76" x2="168" y2="156" stroke="${red}" stroke-width="12" stroke-linecap="square"/>
+      </g>
+    </svg>
+  `;
+}
+
+function buildThumbnailZone(scene) {
+  const imgs = scene.images || [];
+  const hasImg = imgs.length > 0;
+  const rawLines = (scene.lines && scene.lines.length > 0) ? scene.lines : [scene.title || ''];
+  const n = rawLines.length;
+
+  // Full-height single vertical photo on RIGHT when present (x: 1304..1920, y: 0..1080)
+  // Left text zone: 0..1304 (target pure glyph max width = 1192px >= 91.4% of 1304px!)
+  // No-photo mode: full 1920x1080 poster (target pure glyph max width = 1616px = 84.2% of 1920px!)
+  const photoLeft = 1320;
+  const targetMaxW = hasImg ? 1212 : 1616;
+
+  // Measure exact BlackHanSans metrics at 100px; split ultra-long lines at space boundary only if single-row height would fall below 151px
+  const rawMetrics = rawLines.map(ln => measureDisplayLineAt100(String(ln ?? '')));
+  const needSplitCount = rawMetrics.filter(m => (targetMaxW / m.w) * 100 < (151 / m.h) * 100).length;
+
+  const lineInfos = rawLines.map((ln, idx) => {
+    const raw = String(ln ?? '');
+    const m = rawMetrics[idx];
+    const minFs = (151 / m.h) * 100;
+    const fitFs = (targetMaxW / m.w) * 100;
+    if (fitFs < minFs) {
+      // When multiple lines split, keep the final punchline wide on its first row (~72%) so it fills 90%+ width at ~195px without vertical overflow!
+      const preferWide = needSplitCount >= 2 && idx === rawLines.length - 1;
+      const parts = splitLineBalancedOrWide(raw, preferWide);
+      if (parts) {
+        const mA = measureDisplayLineAt100(parts[0]);
+        const mB = measureDisplayLineAt100(parts[1]);
+        return {
+          raw,
+          parts,
+          w100: Math.max(mA.w, mB.w),
+          h100: mA.h + mB.h + 6,
+          boxMinFs: minFs
+        };
+      }
+    }
+    return { raw, parts: null, w100: m.w, h100: m.h, boxMinFs: minFs };
+  });
+
+  const fitSizes = lineInfos.map(info => (targetMaxW / info.w100) * 100);
+  const minSizes = lineInfos.map(info => info.boxMinFs);
+
+  let longIdx = 0;
+  for (let i = 1; i < n; i++) {
+    if (fitSizes[i] < fitSizes[longIdx]) longIdx = i;
+  }
+
+  const finalFs = new Array(n).fill(180);
+  let heroIdx = n - 1;
+
+  if (n === 1) {
+    finalFs[0] = Math.max(minSizes[0], fitSizes[0]);
+    heroIdx = 0;
+  } else {
+    const fsLong = Math.max(minSizes[longIdx], fitSizes[longIdx]);
+    // Can `longIdx` be the bigger hero line while keeping all other lines >= minSizes (`h >= 158px`) at `/ 1.36`?
+    let canLongBeHero = true;
+    for (let i = 0; i < n; i++) {
+      if (i !== longIdx && (fsLong / 1.36) < minSizes[i]) {
+        canLongBeHero = false;
+        break;
+      }
+    }
+
+    if (canLongBeHero) {
+      heroIdx = longIdx;
+      for (let i = 0; i < n; i++) {
+        finalFs[i] = (i === longIdx)
+          ? fsLong
+          : Math.max(minSizes[i], Math.min(fitSizes[i] * 0.88, fsLong / 1.36));
+      }
+    } else {
+      // Otherwise keep `longIdx` filling targetMaxW at `h >= 158px`, and scale the shorter line UP by ~1.45x!
+      finalFs[longIdx] = fsLong;
+      let bestHero = -1;
+      let bestCap = -1;
+      for (let i = 0; i < n; i++) {
+        if (i !== longIdx && fitSizes[i] > bestCap) {
+          bestCap = fitSizes[i];
+          bestHero = i;
+        }
+      }
+      heroIdx = bestHero >= 0 ? bestHero : 0;
+      for (let i = 0; i < n; i++) {
+        if (i === longIdx) continue;
+        if (i === heroIdx) {
+          finalFs[i] = Math.max(minSizes[i] * 1.28, Math.min(fitSizes[i] * 0.94, fsLong * 1.46));
+        } else {
+          finalFs[i] = Math.max(minSizes[i], Math.min(fitSizes[i] * 0.9, fsLong));
+        }
+      }
+    }
+  }
+
+  // Ensure total vertical stack fits comfortably above y = 948 (leaving bottom-right 260x120 clear)
+  const maxAvailStackH = scene.label ? 820 : 885;
+  let estTextH = 0;
+  for (let i = 0; i < n; i++) {
+    estTextH += (lineInfos[i].h100 * finalFs[i]) / 100 + 50;
+  }
+  estTextH += Math.max(0, n - 1) * 28;
+  if (estTextH > maxAvailStackH) {
+    // Shrink ONLY non-widest lines so the widest line ALWAYS preserves 90%+ targetMaxW!
+    const excess = estTextH - maxAvailStackH;
+    for (let i = 0; i < n; i++) {
+      if (i !== longIdx) {
+        const curLineH = (lineInfos[i].h100 * finalFs[i]) / 100;
+        const targetLineH = Math.max(155, curLineH - excess * 1.05);
+        finalFs[i] = Math.max(82, (targetLineH / lineInfos[i].h100) * 100);
+      }
+    }
+  }
+
+  // Build top registration chrome (thick enough to read even at 160px thumbnail width!)
+  let binderHoles = '';
+  for (let i = 0; i < 6; i++) {
+    binderHoles += `<div style="position:absolute;left:18px;top:${110 + i * 172}px;width:24px;height:24px;border-radius:50%;background:${THEME.colors.paperSub};border:4px solid ${THEME.colors.inkPrimary}"></div>`;
+  }
+
+  const regBarsHtml = `
+    <div style="position:absolute;left:64px;top:38px;display:flex;align-items:center;gap:12px;z-index:22">
+      <div style="width:74px;height:22px;background:${THEME.colors.inkPrimary};border:3px solid ${THEME.colors.inkDeep}"></div>
+      <div style="width:74px;height:22px;background:${THEME.colors.inkAccent};border:3px solid ${THEME.colors.inkDeep}"></div>
+      <div style="width:74px;height:22px;background:${THEME.colors.inkTeal};border:3px solid ${THEME.colors.inkDeep}"></div>
+    </div>
+  `;
+
+  // Optional label stamp (if provided)
+  const labelHtml = scene.label
+    ? `<div style="margin-bottom:24px">
+         <div class="riso-stamp js-stamp" style="font-size:52px;padding:10px 26px 8px 26px;border-width:5px;transform:rotate(-1.8deg)">
+           ${leafSpan(scene.label)}
+         </div>
+       </div>`
+    : '';
+
+  // Render each line inside contrasting tilted Risograph die-cut placards (100% solid dot-free surface behind letters!)
+  const linesHtml = lineInfos.map((info, i) => {
+    const fs = Math.round(finalFs[i]);
+    const isHero = i === heroIdx;
+    const isWidest = i === longIdx;
+    const innerHtml = info.parts
+      ? `<span class="t-leaf" data-text="1" data-raw-text="${escapeHtml(info.raw)}">${escapeHtml(info.parts[0])}<br>${escapeHtml(info.parts[1])}</span>`
+      : leafSpan(info.raw);
+
+    // Put the oversized woodcut pointing hand beside the non-widest line only when horizontal room permits
+    const estGlyphW = (info.w100 * fs) / 100;
+    const showSideHand = !isWidest && (estGlyphW + 220 <= targetMaxW);
+
+    if (isHero) {
+      return `
+        <div style="display:flex;align-items:center;gap:22px;margin-bottom:${i === n - 1 ? 0 : 30}px">
+          ${showSideHand ? `<div class="js-thumb-hand" style="flex-shrink:0">${svgManicule(THEME.colors.inkAccent, 138, 'right')}</div>` : ''}
+          <div style="position:relative;display:inline-block;transform:rotate(-1.2deg)">
+            <div class="js-thumb-misreg" style="position:absolute;inset:0;transform:translate(18px, 15px);background:${THEME.colors.inkAccent};border:6px solid ${THEME.colors.inkDeep}"></div>
+            <div class="occluder-surface" data-occluder="1"
+                 style="position:relative;background:${THEME.colors.paperBright};border:9px solid ${THEME.colors.inkPrimary};padding:16px 22px 10px 22px">
+              <div style="font-family:var(--font-display);font-size:${fs}px;line-height:1.1;white-space:nowrap;color:${THEME.colors.inkPrimary};text-shadow:7px 6px 0 ${THEME.colors.inkAccent}">
+                ${innerHtml}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    } else {
+      return `
+        <div style="display:flex;align-items:center;gap:22px;margin-bottom:${i === n - 1 ? 0 : 30}px">
+          ${showSideHand ? `<div class="js-thumb-hand" style="flex-shrink:0">${svgManicule(THEME.colors.paperBright, 132, 'right')}</div>` : ''}
+          <div style="position:relative;display:inline-block;transform:rotate(0.8deg)">
+            <div class="js-thumb-misreg" style="position:absolute;inset:0;transform:translate(15px, 13px);background:${THEME.colors.inkAccent};border:5px solid ${THEME.colors.inkDeep}"></div>
+            <div class="occluder-surface" data-occluder="1"
+                 style="position:relative;background:${THEME.colors.inkPrimary};border:8px solid ${THEME.colors.inkDeep};padding:14px 22px 8px 22px">
+              <div style="font-family:var(--font-display);font-size:${fs}px;line-height:1.1;white-space:nowrap;color:${THEME.colors.paperBright}">
+                ${innerHtml}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+  }).join('');
+
+  if (hasImg) {
+    // Full-height single photo on RIGHT (x: 1304..1920, y: 0..1080) — shown ONCE, protagonist uncovered, bottom-right 260x120 text-free!
+    const photoSrc = escapeHtml(imgs[0]);
+    return `
+      <div class="riso-slab" style="left:0px;top:0px;width:1330px;height:640px;background:${THEME.colors.inkTealField};clip-path:polygon(0 0, 100% 0, 96% 84%, 0 100%)">
+        <div class="riso-halftone js-drift-screen" style="background-image:url('${TEX.thumbTeal}')"></div>
+      </div>
+      <div class="riso-slab" style="left:0px;top:490px;width:1330px;height:590px;background:${THEME.colors.inkRedField};clip-path:polygon(0 16%, 98% 0, 100% 100%, 0 100%)">
+        <div class="riso-halftone js-drift-screen" style="background-image:url('${TEX.thumbRed}')"></div>
+      </div>
+      ${binderHoles}
+      ${regBarsHtml}
+
+      <div class="occluder-surface" data-occluder="1"
+           style="position:absolute;left:${photoLeft}px;top:0px;width:${WIDTH - photoLeft}px;height:${HEIGHT}px;z-index:18;background:${THEME.colors.paperBright};border-left:12px solid ${THEME.colors.inkPrimary};box-shadow:-16px 0 0 ${THEME.colors.inkAccent}">
+        <img class="js-thumb-img" src="./media/${photoSrc}" alt=""
+             style="width:100%;height:100%;object-fit:cover;object-position:50% 50%;display:block;filter:contrast(1.06) saturate(0.98)">
+        <div style="position:absolute;inset:0;background-image:url('${TEX.dotsPaperBlue}');mix-blend-mode:multiply;opacity:0.14;pointer-events:none"></div>
+        <div style="position:absolute;left:-34px;top:64px;width:132px;height:38px;background:${THEME.colors.paperSub};background-image:url('${TEX.dotsPaperTeal}');border:4px solid ${THEME.colors.inkPrimary};transform:rotate(-18deg);z-index:22"></div>
+        <div style="position:absolute;left:-34px;bottom:84px;width:132px;height:38px;background:${THEME.colors.paperSub};background-image:url('${TEX.dotsPaperRed}');border:4px solid ${THEME.colors.inkPrimary};transform:rotate(16deg);z-index:22"></div>
+      </div>
+
+      <div style="position:absolute;left:38px;top:0px;width:1264px;height:952px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;z-index:30">
+        ${labelHtml}
+        ${linesHtml}
+      </div>
+    `;
+  } else {
+    // No-photo poster thumbnail: colliding 3-color Risograph ink fields + upper-right proofing loupe emblem + colossal 84% width headline!
+    return `
+      <div class="riso-slab" style="left:0px;top:0px;width:1360px;height:680px;background:${THEME.colors.inkTealField};clip-path:polygon(0 0, 100% 0, 84% 100%, 0 90%)">
+        <div class="riso-halftone js-drift-screen" style="background-image:url('${TEX.thumbTeal}')"></div>
+      </div>
+      <div class="riso-slab" style="left:620px;top:0px;width:1300px;height:1080px;background:${THEME.colors.inkRedField};clip-path:polygon(22% 0, 100% 0, 100% 100%, 0 100%)">
+        <div class="riso-halftone js-drift-screen" style="background-image:url('${TEX.thumbRed}')"></div>
+      </div>
+      <div class="riso-slab" style="left:0px;top:690px;width:1180px;height:390px;background:${THEME.colors.inkBlueField};clip-path:polygon(0 14%, 100% 0, 90% 100%, 0 100%)">
+        <div class="riso-halftone js-drift-screen" style="background-image:url('${TEX.thumbBlue}')"></div>
+      </div>
+      ${binderHoles}
+      ${regBarsHtml}
+
+      <div class="js-thumb-emblem" style="position:absolute;right:58px;top:42px;z-index:16;pointer-events:none">
+        ${buildThumbLoupeEmblem(520, 345)}
+      </div>
+
+      <div style="position:absolute;left:76px;top:24px;width:1768px;height:924px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;z-index:30">
+        ${labelHtml}
+        ${linesHtml}
+      </div>
+    `;
+  }
+}
+
+/* =========================================================================
  * GIANT BROADSHEET COORDINATE MAP & INTER-ZONE MANICULE TRAILS
  * ========================================================================= */
 function computeBroadsheetPositions(count) {
@@ -1990,11 +2290,55 @@ let zoneRecords = [];
 let totalDuration = 0;
 let currentT = -1;
 let travelHandEl = null;
+let isThumbnailMode = false;
 
 function initBroadsheet(video) {
   // Remove previous zones & travel hand while preserving #sheet-trail-layer
   Array.from(pressSheetEl.querySelectorAll('.scene-zone, .trail-hand-bridge')).forEach(el => el.remove());
   zoneRecords = [];
+  isThumbnailMode = Boolean(video && video.thumbnail === true);
+
+  if (isThumbnailMode) {
+    const sc = (video.scenes && video.scenes[0]) || { id: 'thumbnail', type: 'hook', dur: 4, lines: [video.title || ''] };
+    const dur = Number(sc.dur) || 4.0;
+    pressSheetEl.style.width = WIDTH + 'px';
+    pressSheetEl.style.height = HEIGHT + 'px';
+    pressSheetEl.style.backgroundColor = THEME.colors.paperMain;
+    pressSheetEl.style.backgroundImage = `url('${TEX.dotsPaperBlue}')`;
+    pressSheetEl.style.transform = 'none';
+    trailSvgEl.style.display = 'none';
+    trailSvgEl.innerHTML = '';
+    travelHandEl = null;
+
+    const zoneEl = document.createElement('div');
+    zoneEl.className = 'scene-zone';
+    zoneEl.style.left = '0px';
+    zoneEl.style.top = '0px';
+    zoneEl.style.width = WIDTH + 'px';
+    zoneEl.style.height = HEIGHT + 'px';
+    zoneEl.style.zIndex = '30';
+    zoneEl.innerHTML = buildThumbnailZone(sc);
+    pressSheetEl.appendChild(zoneEl);
+
+    zoneRecords.push({
+      id: sc.id || 'thumbnail',
+      type: sc.type || 'hook',
+      dur,
+      start: 0,
+      end: dur,
+      idx: 0,
+      x: 0,
+      y: 0,
+      raw: sc,
+      zoneEl,
+      driftScreens: Array.from(zoneEl.querySelectorAll('.js-drift-screen')),
+      thumbMisregs: Array.from(zoneEl.querySelectorAll('.js-thumb-misreg')),
+      thumbHands: Array.from(zoneEl.querySelectorAll('.js-thumb-hand')),
+      allTexts: Array.from(zoneEl.querySelectorAll('[data-text]'))
+    });
+    totalDuration = Math.round(dur * 1000) / 1000;
+    return;
+  }
 
   const scenes = video.scenes || [];
   const quadrants = planSceneQuadrants(scenes);
@@ -2277,11 +2621,37 @@ function updateZoneMotion(rec, globalT, localT) {
   }
 }
 
+function updateThumbnailMotion(rec, t) {
+  // Plate registration locks cleanly by t = 1.2s and holds its finished hero pose across 2.0s..3.5s!
+  const lockP = easeOutBack(clamp(t / 1.15, 0, 1));
+  const settleOffX = 16 + (1 - lockP) * 22;
+  const settleOffY = 14 + (1 - lockP) * -16;
+  for (let i = 0; i < rec.thumbMisregs.length; i++) {
+    rec.thumbMisregs[i].style.transform = `translate(${settleOffX.toFixed(2)}px, ${settleOffY.toFixed(2)}px)`;
+  }
+  const handP = easeOutBack(clamp(t / 0.85, 0, 1));
+  for (let i = 0; i < rec.thumbHands.length; i++) {
+    const hx = (1 - handP) * -28;
+    rec.thumbHands[i].style.transform = `translateX(${hx.toFixed(2)}px)`;
+  }
+  const driftX = (t * 6) % 54;
+  const driftY = (t * 4) % 54;
+  for (let i = 0; i < rec.driftScreens.length; i++) {
+    rec.driftScreens[i].style.backgroundPosition = `${driftX.toFixed(2)}px ${driftY.toFixed(2)}px`;
+  }
+}
+
 function renderAt(rawT) {
   if (zoneRecords.length === 0) return;
   const maxT = Math.max(0, totalDuration - 0.0001);
   const t = clamp(Number(rawT) || 0, 0, maxT);
   currentT = t;
+
+  if (isThumbnailMode) {
+    pressSheetEl.style.transform = 'none';
+    updateThumbnailMotion(zoneRecords[0], t);
+    return;
+  }
 
   const activeIdx = findZoneIndex(t);
   const curr = zoneRecords[activeIdx];

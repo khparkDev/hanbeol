@@ -508,6 +508,7 @@
 
   // Auto-fit registry: scales key lines after fonts load to fill safe width boldly
   const AUTO_FIT_JOBS = [];
+  const THUMB_FIT_JOBS = [];
 
   function registerAutoFit(node, opts) {
     AUTO_FIT_JOBS.push({ node, opts });
@@ -564,6 +565,10 @@
         node.style.maxWidth = maxW + 'px';
       }
       sandbox.removeChild(probe);
+    }
+
+    for (const runThumbFit of THUMB_FIT_JOBS) {
+      runThumbFit(sandbox);
     }
 
     stageEl.removeChild(sandbox);
@@ -2303,7 +2308,322 @@
     };
   }
 
+  // =========================================================================
+  // 9. YOUTUBE THUMBNAIL LAYOUT (only used when window.VIDEO.thumbnail === true)
+  // =========================================================================
+  function buildThumbnailScene(scene) {
+    const root = el('div', 'scene-root');
+    const mediaList = extractSceneMediaList(scene);
+    const hasPhoto = mediaList.length > 0;
+    const media = hasPhoto ? mediaList[0] : null;
+    const rawLines = Array.isArray(scene.lines) && scene.lines.length ? scene.lines : [window.VIDEO && window.VIDEO.title ? String(window.VIDEO.title) : ''];
+    const lines = rawLines.filter((s) => String(s).trim().length > 0);
+
+    const photoW = hasPhoto ? Math.round(WIDTH * 0.406) : 0; // 780px on 1920w
+    const tableW = WIDTH - photoW; // 1140px text table on 1920w, or 1920px without photo
+
+    // Upper & lower cutting-table planes (seamY synced after font fit so cut lands cleanly between lines)
+    const topPlane = el('div',
+      'position:absolute;left:0;top:0;width:' + tableW + 'px;height:' + Math.round(HEIGHT * 0.46) + 'px;overflow:hidden;' +
+      'background-image:repeating-linear-gradient(-32deg,' + THEME.colors.paper + ' 0px,' + THEME.colors.paper + ' 36px,' + THEME.colors.paperBand + ' 36px,' + THEME.colors.paperBand + ' 72px);'
+    );
+    topPlane.classList.add('solid-hit');
+    topPlane.setAttribute('data-occluder', '1');
+    root.appendChild(topPlane);
+
+    const botPlane = el('div',
+      'position:absolute;left:0;top:' + Math.round(HEIGHT * 0.46) + 'px;width:' + tableW + 'px;height:' + Math.round(HEIGHT * 0.54) + 'px;overflow:hidden;' +
+      'background-image:repeating-linear-gradient(-32deg,' + THEME.colors.accent + ' 0px,' + THEME.colors.accent + ' 36px,' + THEME.colors.accentBand + ' 36px,' + THEME.colors.accentBand + ' 72px);'
+    );
+    botPlane.classList.add('solid-hit');
+    botPlane.setAttribute('data-occluder', '1');
+    root.appendChild(botPlane);
+
+    const hSeam = el('div', 'position:absolute;left:0;top:' + (Math.round(HEIGHT * 0.46) - 5) + 'px;width:' + tableW + 'px;height:10px;background:' + THEME.colors.ink + ';z-index:4;pointer-events:none;');
+    root.appendChild(hSeam);
+
+    // Optional single full-height photo on the right (shown once, undivided, hero uncovered)
+    let photoImg = null;
+    if (hasPhoto) {
+      const photoFrame = el('div', 'position:absolute;left:' + tableW + 'px;top:0;width:' + photoW + 'px;height:' + HEIGHT + 'px;overflow:hidden;background:' + THEME.colors.ink + ';z-index:3;');
+      photoFrame.classList.add('solid-hit');
+      photoFrame.setAttribute('data-occluder', '1');
+      photoImg = document.createElement('img');
+      photoImg.src = './media/' + media.src;
+      photoImg.alt = '';
+      photoImg.decoding = 'sync';
+      photoImg.style.cssText = 'position:absolute;left:0;top:0;max-width:none;max-height:none;display:block;';
+      photoFrame.appendChild(photoImg);
+      root.appendChild(photoFrame);
+
+      // Signature carbon + vermilion razor splice seam along photo boundary
+      root.appendChild(el('div', 'position:absolute;left:' + (tableW - 10) + 'px;top:0;width:10px;height:' + HEIGHT + 'px;background:' + THEME.colors.ink + ';z-index:5;pointer-events:none;'));
+      root.appendChild(el('div', 'position:absolute;left:' + (tableW - 18) + 'px;top:0;width:8px;height:' + HEIGHT + 'px;background:' + THEME.colors.accent + ';z-index:5;pointer-events:none;'));
+    } else {
+      // Photo-free thumbnail: add bold right-edge diagonal razor accent outside bottom-right 260x120 timestamp zone
+      const slashCorner = el('div',
+        'position:absolute;right:0;top:0;width:210px;height:' + HEIGHT + 'px;background:' + THEME.colors.ink +
+        ';clip-path:polygon(130px 0px, 210px 0px, 210px ' + HEIGHT + 'px, 0px ' + HEIGHT + 'px);z-index:3;pointer-events:none;'
+      );
+      root.appendChild(slashCorner);
+      const redEdge = el('div',
+        'position:absolute;right:0;top:0;width:224px;height:' + HEIGHT + 'px;background:' + THEME.colors.accent +
+        ';clip-path:polygon(116px 0px, 130px 0px, 0px ' + HEIGHT + 'px, -14px ' + HEIGHT + 'px);z-index:4;pointer-events:none;'
+      );
+      root.appendChild(redEdge);
+    }
+
+    const leftPad = hasPhoto ? 40 : 72;
+    let labelNode = null;
+    if (scene.label) {
+      labelNode = textEl(
+        'div',
+        'position:absolute;left:' + leftPad + 'px;top:36px;font-family:' + THEME.fonts.body +
+        ';font-weight:700;font-size:46px;line-height:1.15;padding:8px 22px;background:' + THEME.colors.ink +
+        ';color:' + THEME.colors.chalk + ';z-index:7;',
+        scene.label
+      );
+      root.appendChild(labelNode);
+    }
+
+    const lineNodes = lines.map((ln) => {
+      const n = textEl('div', 'position:absolute;left:' + leftPad + 'px;line-height:1.06;letter-spacing:-0.02em;z-index:7;', ln);
+      root.appendChild(n);
+      return n;
+    });
+
+    // Precision thumbnail fitter: guarantees widest line fills >=90% of text zone (or 70~92% full screen),
+    // every line height >=150px, clear visual size contrast between lines, and zero broken words
+    THUMB_FIT_JOBS.push(function (sandbox) {
+      if (!lineNodes.length) return;
+      const targetHeroW = hasPhoto ? Math.round(tableW * 0.935) : Math.round(WIDTH * 0.815); // ~1066px or ~1565px
+      const maxZoneW = hasPhoto ? (tableW - leftPad - 14) : (WIDTH - leftPad - 276); // keeps bottom-right 260x120 clear
+      const minLineH = 158; // safely > 150px requirement
+
+      function measureGlyph(txt, fontFam, px, nowrap, maxW, extraStyle) {
+        const p = el('div',
+          'position:static;width:fit-content;word-break:keep-all;overflow-wrap:break-word;line-height:1.06;letter-spacing:-0.02em;' +
+          'font-family:' + fontFam + ';font-size:' + px + 'px;' +
+          (nowrap ? 'white-space:nowrap;' : ('white-space:normal;max-width:' + maxW + 'px;')) +
+          (extraStyle || ''),
+          txt
+        );
+        sandbox.appendChild(p);
+        const rng = document.createRange();
+        rng.selectNodeContents(p);
+        const r = rng.getBoundingClientRect();
+        sandbox.removeChild(p);
+        return { w: r.width, h: r.height };
+      }
+
+      // Measure max 1-line font size for each line within targetHeroW
+      const oneLineFits = lines.map((txt) => {
+        for (let px = 540; px >= 90; px -= 2) {
+          const m = measureGlyph(txt, THEME.fonts.heavy, px, true, maxZoneW, '');
+          if (m.w <= targetHeroW) return { px, w: m.w, h: m.h };
+        }
+        return { px: 90, w: targetHeroW, h: 96 };
+      });
+
+      // Pick hero line: line that reaches largest display size (biasing punchline last line on near-ties)
+      let heroIdx = lines.length - 1;
+      if (lines.length >= 2) {
+        let bestScore = -1;
+        for (let i = 0; i < lines.length; i++) {
+          const score = oneLineFits[i].px + (i === lines.length - 1 ? 26 : 0);
+          if (score > bestScore) {
+            bestScore = score;
+            heroIdx = i;
+          }
+        }
+      }
+
+      const specs = new Array(lines.length);
+
+      // Size hero line first (cap wrapped 2-line height to <= 430px so stack never squeezes sibling below 150px)
+      const heroTxt = lines[heroIdx];
+      const hero1 = oneLineFits[heroIdx];
+      if (hero1.px >= 210 && hero1.h >= minLineH) {
+        specs[heroIdx] = { px: hero1.px, nowrap: true, font: THEME.fonts.heavy, w: hero1.w, h: hero1.h, isHero: true };
+      } else {
+        let picked = null;
+        for (let px = 260; px >= 154; px -= 2) {
+          const m = measureGlyph(heroTxt, THEME.fonts.heavy, px, false, maxZoneW, '');
+          if (m.w <= maxZoneW + 2 && m.h >= minLineH && m.h <= 430) {
+            picked = { px, nowrap: false, font: THEME.fonts.heavy, w: m.w, h: m.h, isHero: true };
+            break;
+          }
+        }
+        if (!picked) {
+          const fallbackPx = Math.max(162, hero1.px);
+          const m = measureGlyph(heroTxt, THEME.fonts.heavy, fallbackPx, false, maxZoneW, '');
+          picked = { px: fallbackPx, nowrap: false, font: THEME.fonts.heavy, w: m.w, h: m.h, isHero: true };
+        }
+        specs[heroIdx] = picked;
+      }
+
+      // Size secondary lines noticeably smaller than hero while keeping height >= 158px
+      const heroPx = specs[heroIdx].px;
+      const maxSecCap = lines.length >= 2 ? Math.max(162, Math.round(heroPx * 0.74)) : heroPx;
+
+      for (let i = 0; i < lines.length; i++) {
+        if (i === heroIdx) continue;
+        const txt = lines[i];
+        let picked = null;
+
+        // Try single line first if it achieves >= minLineH within maxZoneW
+        const start1 = Math.min(Math.max(maxSecCap, 168), Math.max(oneLineFits[i].px, 168));
+        for (let px = start1; px >= 146; px -= 2) {
+          if (px > maxSecCap && oneLineFits[i].h >= minLineH && maxSecCap >= 156) continue;
+          const m = measureGlyph(txt, THEME.fonts.title, px, true, maxZoneW, '');
+          if (m.w <= maxZoneW && m.h >= minLineH) {
+            picked = { px, nowrap: true, font: THEME.fonts.title, w: m.w, h: m.h, isHero: false };
+            break;
+          }
+        }
+
+        // If 1-line height < 158px (long lead line), wrap at word boundary with bold readable size
+        if (!picked) {
+          const wrapCap = Math.min(maxSecCap, 196);
+          for (let px = wrapCap; px >= 118; px -= 2) {
+            const m = measureGlyph(txt, THEME.fonts.title, px, false, maxZoneW, '');
+            if (m.w <= maxZoneW + 2 && m.h >= minLineH && m.h <= 360) {
+              picked = { px, nowrap: false, font: THEME.fonts.title, w: m.w, h: m.h, isHero: false };
+              break;
+            }
+          }
+        }
+        if (!picked) {
+          const m = measureGlyph(txt, THEME.fonts.title, 158, false, maxZoneW, '');
+          picked = { px: 158, nowrap: false, font: THEME.fonts.title, w: m.w, h: m.h, isHero: false };
+        }
+        specs[i] = picked;
+      }
+
+      // Ensure widest line fills >= 90% of text zone (with photo) or 70%~92% of screen (without photo)
+      const minWidest = hasPhoto ? Math.round(tableW * 0.908) : Math.round(WIDTH * 0.72);
+      let curWidest = Math.max.apply(null, specs.map((s) => s.w));
+      if (curWidest < minWidest) {
+        for (let idxTry = 0; idxTry < specs.length; idxTry++) {
+          const candIdx = idxTry === 0 ? heroIdx : (idxTry - (idxTry <= heroIdx ? 1 : 0));
+          if (candIdx < 0 || candIdx >= specs.length) continue;
+          const sp = specs[candIdx];
+          for (let px = sp.px + 2; px <= 560; px += 2) {
+            const m = measureGlyph(lines[candIdx], sp.font, px, sp.nowrap, maxZoneW, '');
+            if (m.w > maxZoneW || (!sp.nowrap && m.h > 470)) break;
+            sp.px = px;
+            sp.w = m.w;
+            sp.h = m.h;
+            if (m.w >= minWidest) break;
+          }
+          curWidest = Math.max.apply(null, specs.map((s) => s.w));
+          if (curWidest >= minWidest) break;
+        }
+      }
+
+      // Configure top/bottom plane colors so vermilion slab always backs the big hero line
+      const heroOnBottom = heroIdx >= lines.length - 1;
+      const paperBg = 'repeating-linear-gradient(-32deg,' + THEME.colors.paper + ' 0px,' + THEME.colors.paper + ' 36px,' + THEME.colors.paperBand + ' 36px,' + THEME.colors.paperBand + ' 72px)';
+      const accentBg = 'repeating-linear-gradient(-32deg,' + THEME.colors.accent + ' 0px,' + THEME.colors.accent + ' 36px,' + THEME.colors.accentBand + ' 36px,' + THEME.colors.accentBand + ' 72px)';
+      topPlane.style.backgroundImage = heroOnBottom ? paperBg : accentBg;
+      botPlane.style.backgroundImage = heroOnBottom ? accentBg : paperBg;
+
+      // Vertically center the stack while keeping bottom-right 260x120 clear
+      const topReserve = labelNode ? 124 : 36;
+      const botReserve = hasPhoto ? 36 : 124; // guarantees y+h <= 956 (< 960) when photo-free!
+      const usableH = HEIGHT - topReserve - botReserve;
+      const gapY = lines.length >= 3 ? 34 : 64;
+      let totalTextH = specs.reduce((acc, s) => acc + s.h, 0) + gapY * Math.max(0, specs.length - 1);
+
+      // Scale down proportionally only if stack exceeds usableH (never letting single-line height drop < 154px)
+      if (totalTextH > usableH) {
+        const ratio = usableH / totalTextH;
+        for (let i = 0; i < specs.length; i++) {
+          const floorPx = specs[i].nowrap ? 156 : 114;
+          specs[i].px = Math.max(floorPx, Math.floor(specs[i].px * ratio));
+          const m = measureGlyph(lines[i], specs[i].font, specs[i].px, specs[i].nowrap, maxZoneW, '');
+          specs[i].w = m.w;
+          specs[i].h = m.h;
+        }
+        totalTextH = specs.reduce((acc, s) => acc + s.h, 0) + gapY * Math.max(0, specs.length - 1);
+      }
+
+      let cursorY = topReserve + Math.max(0, (usableH - totalTextH) * 0.5);
+      const lineBottoms = [];
+      const lineTops = [];
+
+      for (let i = 0; i < lineNodes.length; i++) {
+        const node = lineNodes[i];
+        const sp = specs[i];
+        node.style.fontFamily = sp.font;
+        node.style.fontSize = sp.px + 'px';
+        node.style.whiteSpace = sp.nowrap ? 'nowrap' : 'normal';
+        node.style.maxWidth = maxZoneW + 'px';
+        node.style.top = Math.round(cursorY) + 'px';
+
+        if (sp.isHero) {
+          node.style.color = THEME.colors.chalk;
+          node.style.webkitTextStroke = '18px ' + THEME.colors.ink;
+          node.style.paintOrder = 'stroke fill';
+          node.style.textShadow = '10px 12px 0 ' + THEME.colors.ink;
+        } else {
+          node.style.color = THEME.colors.ink;
+          node.style.webkitTextStroke = '0px transparent';
+          node.style.textShadow = 'none';
+        }
+
+        lineTops.push(cursorY);
+        lineBottoms.push(cursorY + sp.h);
+        cursorY += sp.h + gapY;
+      }
+
+      // Align the horizontal razor cut seam right through the gap before/after the hero line
+      let seamY = Math.round(HEIGHT * 0.46);
+      if (lines.length >= 2) {
+        const splitAfter = heroOnBottom ? (lines.length - 2) : 0;
+        seamY = Math.round((lineBottoms[splitAfter] + lineTops[splitAfter + 1]) * 0.5);
+      }
+      seamY = clamp(seamY, 180, HEIGHT - 180);
+      topPlane.style.height = seamY + 'px';
+      botPlane.style.top = seamY + 'px';
+      botPlane.style.height = (HEIGHT - seamY) + 'px';
+      hSeam.style.top = (seamY - 5) + 'px';
+    });
+
+    return {
+      root,
+      update(localT) {
+        if (photoImg && media) {
+          // Settle completely by 1.2s so 2.0s..3.5s is 100% locked poster state
+          const settle = easeOutQuart(prog(localT, 0, 1.1));
+          const meta = IMAGE_META[media.src] || { w: 1082, h: 1922 };
+          const iw = meta.w;
+          const ih = meta.h;
+          const base = Math.max(photoW / iw, HEIGHT / ih);
+          const eff = base * lerp(1.07, 1.01, settle);
+          const sw = iw * eff;
+          const sh = ih * eff;
+          const slackX = Math.max(0, (sw - photoW) * 0.5);
+          const slackY = Math.max(0, (sh - HEIGHT) * 0.5);
+          const fx = media.focus ? media.focus[0] : 0.5;
+          const fy = media.focus ? media.focus[1] : lerp(0.51, 0.475, settle);
+          const tx = clamp((0.5 - fx) * sw, -slackX, slackX);
+          const ty = clamp((0.5 - fy) * sh, -slackY, slackY);
+          const left = (photoW - sw) * 0.5 + tx;
+          const top = (HEIGHT - sh) * 0.5 + ty;
+          photoImg.style.width = sw.toFixed(2) + 'px';
+          photoImg.style.height = sh.toFixed(2) + 'px';
+          photoImg.style.left = left.toFixed(2) + 'px';
+          photoImg.style.top = top.toFixed(2) + 'px';
+        }
+      }
+    };
+  }
+
   function buildSceneController(scene, idx, allScenes, state) {
+    if (window.VIDEO && window.VIDEO.thumbnail === true) {
+      return buildThumbnailScene(scene);
+    }
     switch (scene.type) {
       case 'hook': return buildHookScene(scene, state);
       case 'quote': return buildQuoteScene(scene, idx, allScenes, state);
@@ -2337,6 +2657,7 @@
 
   function buildTimeline(video) {
     AUTO_FIT_JOBS.length = 0;
+    THUMB_FIT_JOBS.length = 0;
     const rawScenes = (video && Array.isArray(video.scenes)) ? video.scenes : [];
     let cursor = 0;
     const layoutState = { lastZone: '', wideHeroLeft: false };

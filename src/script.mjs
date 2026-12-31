@@ -33,6 +33,12 @@ const ITEM = {
   compare: [i => obj(i) && str(i.label) && i.image, 'needs a "label" and an "image"'],
 };
 
+/** One long thumbnail line leaves the picture empty: break it at the space nearest the middle. */
+export function twoLines(lines) {
+  const l = lines[0].trim(), at = [...l.matchAll(/\s+/g)].map(m => m.index).sort((a, b) => Math.abs(a - l.length / 2) - Math.abs(b - l.length / 2))[0];
+  return lines.length > 1 || !at || l.length < 8 ? lines : [l.slice(0, at), l.slice(at).trim()];
+}
+
 /** Reads and checks a script. Files must sit in the script's folder unless `outside` is set: a script may come from a stranger. */
 export function load(file, { outside = false } = {}) {
   let raw;
@@ -94,7 +100,7 @@ export function load(file, { outside = false } = {}) {
     if (th.lines !== undefined && !(Array.isArray(th.lines) && th.lines.length && th.lines.length < 3 && th.lines.every(str))) bad.push('thumbnail: lines must be 1 or 2 short lines');
     if (th.image !== undefined && th.lines === undefined) bad.push('thumbnail: an "image" needs "lines" to go with it');
     const im = th.image !== undefined ? media(th.image, 'thumbnail: image') : null;
-    if (th.lines) thumb = { id: 'thumbnail', type: 'hook', dur: 4, label: th.label, lines: th.lines, images: im ? [im] : undefined };
+    if (th.lines) thumb = { id: 'thumbnail', type: 'hook', dur: 4, label: th.label, lines: twoLines(th.lines), images: im ? [im] : undefined };
   }
   if (bad.length) throw new ScriptError(bad);
   return { ...raw, music, thumb, dir, scenes };

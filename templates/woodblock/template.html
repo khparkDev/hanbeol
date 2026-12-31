@@ -372,14 +372,17 @@ window.THEME = THEME;
 
 (function () {
   const PARAMS = window.__STAGE_PARAMS__;
-  const IS_WIDE = PARAMS.format === 'wide';
+  const IS_THUMBNAIL = Boolean(window.VIDEO && window.VIDEO.thumbnail === true);
+  const IS_WIDE = IS_THUMBNAIL ? true : (PARAMS.format === 'wide');
   const WIDTH = IS_WIDE ? 1920 : 1080;
   const HEIGHT = IS_WIDE ? 1080 : 1920;
 
-  // Strict safe text bounds (YouTube Shorts UI margins enforced in tall).
-  const SAFE = IS_WIDE
-    ? { left: 76, top: 56, right: 1844, bottom: 1024 }
-    : { left: 54, top: 158, right: 942, bottom: 1572 };
+  // Strict safe text bounds (YouTube Shorts UI margins enforced in tall; full chase in thumbnail mode).
+  const SAFE = IS_THUMBNAIL
+    ? { left: 24, top: 24, right: 1896, bottom: 1056 }
+    : (IS_WIDE
+      ? { left: 76, top: 56, right: 1844, bottom: 1024 }
+      : { left: 54, top: 158, right: 942, bottom: 1572 });
   SAFE.width = SAFE.right - SAFE.left;
   SAFE.height = SAFE.bottom - SAFE.top;
 
@@ -568,7 +571,7 @@ window.THEME = THEME;
       backgroundSize: '100% 100%',
       backgroundRepeat: 'no-repeat',
       pointerEvents: 'none',
-      willChange: 'transform'
+      willChange: IS_THUMBNAIL ? '' : 'transform'
     });
     reliefTargets.push({ wrap, glyphStr: String(glyphStr || ''), reliefColor, seedSalt });
     return wrap;
@@ -917,8 +920,477 @@ window.THEME = THEME;
     return col;
   }
 
+  // Coarse wood-grain & dry-ink glyph texture specifically tuned to remain tactile even at 160px thumbnail width.
+  const thumbGlyphTexCache = {};
+  function getThumbWoodGlyphTexture(hexColor) {
+    if (thumbGlyphTexCache[hexColor]) return thumbGlyphTexCache[hexColor];
+    const [r, g, b] = hexToRgb(hexColor);
+    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+    const dryR = lum > 130 ? Math.max(0, r - 78) : Math.min(255, r + 76);
+    const dryG = lum > 130 ? Math.max(0, g - 72) : Math.min(255, g + 66);
+    const dryB = lum > 130 ? Math.max(0, b - 60) : Math.min(255, b + 52);
+
+    const c = document.createElement('canvas');
+    c.width = 480;
+    c.height = 480;
+    const ctx = c.getContext('2d');
+    const rng = mulberry32(0x54484D42 ^ (r << 16) ^ (g << 8) ^ b);
+
+    ctx.fillStyle = hexColor;
+    ctx.fillRect(0, 0, 480, 480);
+
+    for (let y = 0; y < 480; y += 5) {
+      if (rng() < 0.44) {
+        const alpha = (0.22 + rng() * 0.36).toFixed(3);
+        ctx.fillStyle = 'rgba(' + dryR + ',' + dryG + ',' + dryB + ',' + alpha + ')';
+        const h = 2 + Math.floor(rng() * 5);
+        const xStart = rng() * 50;
+        const segW = 140 + rng() * 340;
+        ctx.fillRect(xStart, y, segW, h);
+      }
+    }
+    for (let k = 0; k < 320; k++) {
+      const px = rng() * 480;
+      const py = rng() * 480;
+      const pw = 4 + rng() * 18;
+      const ph = 1.5 + rng() * 3.5;
+      const alpha = (0.22 + rng() * 0.40).toFixed(3);
+      ctx.fillStyle = 'rgba(' + dryR + ',' + dryG + ',' + dryB + ',' + alpha + ')';
+      ctx.fillRect(px, py, pw, ph);
+    }
+    const url = 'url(' + c.toDataURL('image/png') + ')';
+    thumbGlyphTexCache[hexColor] = url;
+    return url;
+  }
+
+  const thumbFitJobs = [];
+
+  // Dedicated YouTube Thumbnail Woodblock Poster (1920x1080, readable at 160px wide, locked by 1.05s).
+  function compileThumbnailScene(st) {
+    const s = st.data;
+    const imgs = (Array.isArray(s.images) ? s.images : []).filter(Boolean);
+    const hasImg = imgs.length > 0;
+
+    // Classic woodblock poster spot inks: Deep Carbon (#151412), Vermilion (#D9381E), Marigold (#E8AD1F), Bone (#F7F2E7).
+    const CARBON = '#151412';
+    const VERMILION = '#D9381E';
+    const MARIGOLD = '#E8AD1F';
+    const BONE = '#F7F2E7';
+
+    const layer = el('div', 'scene-layer', {
+      backgroundColor: CARBON,
+      backgroundImage: getWoodPlankTexture(CARBON)
+    });
+    const bgLayer = el('div', 'scene-bg');
+    const chaseWin = el('div', 'chase-window', {
+      left: SAFE.left + 'px',
+      top: SAFE.top + 'px',
+      width: SAFE.width + 'px',
+      height: SAFE.height + 'px'
+    });
+    const chaseInner = el('div', 'chase-inner');
+    chaseWin.appendChild(chaseInner);
+    layer.appendChild(bgLayer);
+    layer.appendChild(chaseWin);
+
+    // Photo handling: show AT MOST ONE image once, full height on the right, center subject 100% uncovered!
+    const PHOTO_LEFT = 1200;
+    const PHOTO_W = 720;
+    let photoPlate = null;
+    if (hasImg) {
+      photoPlate = createProofPlate(imgs[0], CARBON, {
+        x: PHOTO_LEFT,
+        y: 0,
+        w: PHOTO_W,
+        h: HEIGHT
+      });
+      photoPlate.img.style.objectPosition = 'center 50%';
+      bgLayer.appendChild(photoPlate.plate);
+    }
+
+    const posterW = hasImg ? (PHOTO_LEFT - 14) : WIDTH;
+
+    // Two full-bleed woodblock color zones (top & bottom) + pressed iron chase frame + base wood rail when no photo.
+    const topPlank = el('div', '', {
+      position: 'absolute', left: '0px', top: '0px', width: posterW + 'px', height: '520px',
+      backgroundColor: VERMILION,
+      backgroundImage: getWoodPlankTexture(VERMILION),
+      boxShadow: 'inset 0 0 0 16px ' + CARBON + ', inset 0 0 0 21px rgba(247,242,231,0.24)',
+      overflow: 'hidden'
+    });
+    const botPlank = el('div', '', {
+      position: 'absolute', left: '0px', top: '520px', width: posterW + 'px', height: '560px',
+      backgroundColor: CARBON,
+      backgroundImage: getWoodPlankTexture(CARBON),
+      boxShadow: 'inset 0 0 0 16px ' + CARBON + ', inset 0 0 0 21px rgba(232,173,31,0.22)',
+      overflow: 'hidden'
+    });
+    const dividerBar = el('div', '', {
+      position: 'absolute', left: '0px', top: '513px', width: posterW + 'px', height: '16px',
+      backgroundColor: CARBON,
+      boxShadow: '0 -3px 0 rgba(247,242,231,0.32), 0 3px 0 rgba(232,173,31,0.32)'
+    });
+    bgLayer.appendChild(topPlank);
+    bgLayer.appendChild(botPlank);
+    bgLayer.appendChild(dividerBar);
+
+    if (!hasImg) {
+      // Tactile pressed pearwood base rail along bottom 124px (covers YouTube 260x120 timestamp zone with pure woodblock furniture, zero text).
+      const baseWoodRail = el('div', '', {
+        position: 'absolute', left: '0px', top: '956px', width: WIDTH + 'px', height: '124px',
+        backgroundColor: '#221E19',
+        backgroundImage: getWoodPlankTexture('#221E19'),
+        boxShadow: 'inset 0 10px 0 ' + CARBON + ', inset 0 14px 0 rgba(232,173,31,0.30), inset 0 0 0 16px ' + CARBON,
+        overflow: 'hidden'
+      });
+      bgLayer.appendChild(baseWoodRail);
+    } else {
+      // Heavy vertical iron chase bar separating woodblock bed from right photo plate.
+      bgLayer.appendChild(el('div', '', {
+        position: 'absolute', left: (PHOTO_LEFT - 14) + 'px', top: '0px', width: '14px', height: HEIGHT + 'px',
+        backgroundColor: CARBON,
+        boxShadow: '-3px 0 0 rgba(247,242,231,0.28)'
+      }));
+    }
+
+    const rawLines = (Array.isArray(s.lines) ? s.lines : []).map((l) => String(l || '').trim()).filter(Boolean);
+    if (!rawLines.length && VIDEO.title) {
+      rawLines.push(String(VIDEO.title).trim());
+    }
+    const starredRawIdx = rawLines.findIndex((l) => /\*[^*]+\*/.test(l));
+    const lineItems = [];
+
+    thumbFitJobs.push(() => {
+      layer.style.display = 'block';
+      if (!rawLines.length) {
+        layer.style.display = 'none';
+        return;
+      }
+
+      // Target width rules:
+      // - With photo: text zone is [0 .. 1200] (1200px); widest line >= 90% of text zone (~1110px = 92.5%).
+      // - Without photo: screen is 1920px; widest line 70~92% (~1684px = 87.7%).
+      const targetMaxW = hasImg ? 1110 : 1684;
+      const hardMaxW = hasImg ? 1134 : 1742;
+      const minTargetMaxW = hasImg ? 1090 : 1460;
+      const minLineH = 158; // > 150px requirement on every single line
+
+      const mRange = document.createRange();
+      const probeNode = el('div', '', {
+        position: 'absolute',
+        left: '0px',
+        top: '0px',
+        visibility: 'hidden',
+        fontFamily: THEME.fonts.display,
+        fontSize: '200px',
+        lineHeight: '1.02',
+        letterSpacing: '-0.02em',
+        whiteSpace: 'nowrap'
+      });
+      chaseInner.appendChild(probeNode);
+
+      function measureProbe200(txt) {
+        probeNode.textContent = txt;
+        mRange.selectNodeContents(probeNode);
+        const r = mRange.getBoundingClientRect();
+        return { w200: Math.max(40, r.width), h200: Math.max(40, r.height) };
+      }
+
+      function splitMidWhitespace(txt) {
+        const mid = Math.floor(txt.length / 2);
+        let bestIdx = -1;
+        let bestDist = 9999;
+        for (let i = 1; i < txt.length - 1; i++) {
+          if (/\s/.test(txt[i])) {
+            const d = Math.abs(i - mid);
+            if (d < bestDist) {
+              bestDist = d;
+              bestIdx = i;
+            }
+          }
+        }
+        if (bestIdx < 0) return [txt];
+        return [txt.slice(0, bestIdx).trim(), txt.slice(bestIdx).trim()].filter(Boolean);
+      }
+
+      function splitWordSafeIfOverlong(txt) {
+        const pm = measureProbe200(txt);
+        const maxPossibleH = pm.h200 * (hardMaxW / pm.w200);
+        if (maxPossibleH >= 162 || !/\s/.test(txt)) return [txt];
+        const parts = splitMidWhitespace(txt);
+        if (parts.length < 2) return [txt];
+        const refined = [];
+        parts.forEach((part) => {
+          const pm2 = measureProbe200(part);
+          if (pm2.h200 * (hardMaxW / pm2.w200) < 158 && /\s/.test(part)) {
+            splitMidWhitespace(part).forEach((sub) => refined.push(sub));
+          } else {
+            refined.push(part);
+          }
+        });
+        return refined;
+      }
+
+      const displayLines = [];
+      let starredDispIdx = -1;
+      rawLines.forEach((rl, rIdx) => {
+        const starMatch = rl.match(/\*([^*]+)\*/);
+        const starWord = starMatch ? starMatch[1].trim() : '';
+        const clean = stripStars(rl);
+        const parts = splitWordSafeIfOverlong(clean);
+        parts.forEach((p, pIdx) => {
+          if (rIdx === starredRawIdx && starredDispIdx < 0) {
+            if (!starWord || p.includes(starWord) || pIdx === parts.length - 1) {
+              starredDispIdx = displayLines.length;
+            }
+          }
+          displayLines.push(p);
+        });
+      });
+      chaseInner.removeChild(probeNode);
+
+      // Build wood-type line nodes once clean word-safe lines are finalized.
+      displayLines.forEach((txt) => {
+        const rowHolder = el('div', '', {
+          position: 'absolute',
+          left: '0px',
+          top: '0px',
+          display: 'inline-flex',
+          alignItems: 'center',
+          width: 'fit-content'
+        });
+        rowHolder.setAttribute('data-text-unit', '1');
+        const heroFrame = el('div', 'wood-slab-bg', {
+          display: 'none'
+        });
+        rowHolder.appendChild(heroFrame);
+
+        const node = textEl('div', txt, 'wood-glyph', {
+          position: 'relative',
+          zIndex: '2',
+          fontFamily: THEME.fonts.display,
+          fontSize: '200px',
+          lineHeight: '1.02',
+          letterSpacing: '-0.02em',
+          whiteSpace: 'nowrap',
+          color: BONE,
+          backgroundImage: getThumbWoodGlyphTexture(BONE),
+          backgroundSize: '460px 460px',
+          filter: 'drop-shadow(0px 5px 0px rgba(10, 8, 6, 0.55))'
+        });
+        rowHolder.appendChild(node);
+        chaseInner.appendChild(rowHolder);
+        lineItems.push({ txt, rowHolder, heroFrame, node });
+      });
+
+      const n = lineItems.length;
+      if (!n) {
+        layer.style.display = 'none';
+        return;
+      }
+
+      // Measure exact browser Range glyph width & height at 200px reference size.
+      const metrics = lineItems.map((it) => {
+        it.node.style.fontSize = '200px';
+        it.rowHolder.style.transform = 'none';
+        mRange.selectNodeContents(it.node);
+        const r = mRange.getBoundingClientRect();
+        return {
+          w200: Math.max(40, r.width),
+          h200: Math.max(40, r.height)
+        };
+      });
+
+      // Pick Hero Line: explicit *star* first, else shorter line so it blows up dramatically larger!
+      let heroIdx = 0;
+      if (starredDispIdx >= 0 && starredDispIdx < n) {
+        heroIdx = starredDispIdx;
+      } else if (n >= 2) {
+        let minW = Infinity;
+        metrics.forEach((m, idx) => {
+          if (m.w200 < minW) {
+            minW = m.w200;
+            heroIdx = idx;
+          }
+        });
+        if (Math.abs(metrics[0].w200 - metrics[n - 1].w200) / Math.max(metrics[0].w200, metrics[n - 1].w200) < 0.10) {
+          heroIdx = n - 1;
+        }
+      }
+
+      const fullPx = metrics.map((m) => Math.floor(200 * (targetMaxW / m.w200)));
+      const hardCapPx = metrics.map((m) => Math.floor(200 * (hardMaxW / m.w200)));
+      const minPxForH = metrics.map((m) => Math.ceil(200 * (minLineH / m.h200)));
+      const safeFloorPx = metrics.map((_, i) => Math.min(minPxForH[i], hardCapPx[i]));
+
+      const px = new Array(n).fill(200);
+      px[heroIdx] = Math.min(hardCapPx[heroIdx], Math.max(safeFloorPx[heroIdx], fullPx[heroIdx]));
+
+      for (let i = 0; i < n; i++) {
+        if (i === heroIdx) continue;
+        // Make secondary line noticeably smaller (1 / 1.40x) than hero line while still >= 158px tall!
+        const contrastCap = Math.floor(px[heroIdx] / 1.40);
+        px[i] = Math.min(hardCapPx[i], Math.max(safeFloorPx[i], Math.min(fullPx[i], contrastCap)));
+      }
+
+      // If heroIdx was starred on a very long line and couldn't be >= 1.28x secondary, boost hero up to hardMaxW or swap to shorter line.
+      if (n >= 2) {
+        const maxOtherPx = Math.max(...px.filter((_, i) => i !== heroIdx));
+        if (px[heroIdx] < Math.ceil(maxOtherPx * 1.28)) {
+          const boosted = hardCapPx[heroIdx];
+          if (boosted >= Math.ceil(maxOtherPx * 1.28)) {
+            px[heroIdx] = boosted;
+          } else {
+            let shortest = 0;
+            for (let i = 1; i < n; i++) {
+              if (metrics[i].w200 < metrics[shortest].w200) shortest = i;
+            }
+            heroIdx = shortest;
+            px[heroIdx] = Math.min(hardCapPx[heroIdx], Math.max(safeFloorPx[heroIdx], fullPx[heroIdx]));
+            for (let i = 0; i < n; i++) {
+              if (i !== heroIdx) {
+                px[i] = Math.min(hardCapPx[i], Math.max(safeFloorPx[i], Math.min(fullPx[i], Math.floor(px[heroIdx] / 1.38))));
+              }
+            }
+          }
+        }
+      }
+
+      // Ensure widest line hits at least minTargetMaxW (90%+ of text zone when photo, 76%+ without photo).
+      let curMaxW = Math.max(...px.map((p, i) => metrics[i].w200 * (p / 200)));
+      if (curMaxW < minTargetMaxW) {
+        let widestIdx = 0;
+        px.forEach((p, i) => {
+          if (metrics[i].w200 * (p / 200) > metrics[widestIdx].w200 * (px[widestIdx] / 200)) widestIdx = i;
+        });
+        const scaleUp = targetMaxW / curMaxW;
+        px[widestIdx] = Math.min(hardCapPx[widestIdx], Math.floor(px[widestIdx] * scaleUp));
+        if (widestIdx !== heroIdx && px[heroIdx] < Math.ceil(px[widestIdx] * 1.30)) {
+          px[heroIdx] = Math.min(hardCapPx[heroIdx], Math.ceil(px[widestIdx] * 1.35));
+        }
+      }
+
+      // Check vertical fit inside safe vertical span (staying strictly above y=948 when no photo so bottom-right 260x120 has 0 text!).
+      const topPadStage = 38;
+      const botLimitStage = hasImg ? 1044 : 948;
+      const availStageH = botLimitStage - topPadStage;
+      const minGap = n >= 3 ? 22 : 42;
+
+      const estHeights = px.map((p, i) => metrics[i].h200 * (p / 200));
+      const totalTextH = estHeights.reduce((a, b) => a + b, 0) + minGap * (n - 1);
+      if (totalTextH > availStageH) {
+        const shrink = availStageH / totalTextH;
+        for (let i = 0; i < n; i++) {
+          px[i] = Math.max(safeFloorPx[i], Math.floor(px[i] * shrink));
+        }
+      }
+
+      // Apply solved font sizes & woodblock colors (Hero line gets blazing Marigold on Carbon; Secondary gets Bone on Vermilion!).
+      const heroOnTop = heroIdx === 0;
+      topPlank.style.backgroundColor = heroOnTop ? CARBON : VERMILION;
+      topPlank.style.backgroundImage = getWoodPlankTexture(heroOnTop ? CARBON : VERMILION);
+      botPlank.style.backgroundColor = heroOnTop ? VERMILION : CARBON;
+      botPlank.style.backgroundImage = getWoodPlankTexture(heroOnTop ? VERMILION : CARBON);
+
+      // Carved oversized woodblock relief impressions matched to each plank color (baked right after thumbFitJobs).
+      topPlank.appendChild(createCarvedReliefLayer(displayLines[0] || '', heroOnTop ? '#25211C' : '#B92912', 101));
+      botPlank.appendChild(createCarvedReliefLayer(displayLines[displayLines.length - 1] || '', heroOnTop ? '#B92912' : '#25211C', 202));
+
+      const finalRects = lineItems.map((it, idx) => {
+        const isHero = idx === heroIdx;
+        const glyphHex = isHero ? MARIGOLD : BONE;
+        it.node.style.fontSize = px[idx] + 'px';
+        it.node.style.color = glyphHex;
+        it.node.style.backgroundImage = getThumbWoodGlyphTexture(glyphHex);
+        if (isHero) {
+          it.heroFrame.style.display = 'block';
+          it.heroFrame.style.inset = '-14px -22px -12px -22px';
+          it.heroFrame.style.backgroundColor = '#1E1B17';
+          it.heroFrame.style.backgroundImage = getWoodPlankTexture('#1E1B17');
+          it.heroFrame.style.boxShadow = 'inset 0 0 0 4px rgba(232,173,31,0.42), 6px 8px 0px rgba(8,7,6,0.62)';
+        } else {
+          it.heroFrame.style.display = 'none';
+        }
+        mRange.selectNodeContents(it.node);
+        const r = mRange.getBoundingClientRect();
+        return { w: r.width, h: r.height };
+      });
+
+      // Position lines cleanly inside chaseInner (accounting for SAFE.left=24, SAFE.top=24) & place seam right between blocks!
+      const stageXBase = hasImg ? Math.max(36, Math.round((posterW - Math.max(...finalRects.map((r) => r.w))) / 2)) : 88;
+      const sumH = finalRects.reduce((a, r) => a + r.h, 0);
+      const extraV = Math.max(20, availStageH - sumH);
+      const stepGap = n > 1 ? Math.min(96, Math.floor(extraV / (n + 0.6))) : 0;
+      const blockTotal = sumH + stepGap * (n - 1);
+      let curStageY = topPadStage + Math.max(0, Math.floor((availStageH - blockTotal) / 2));
+
+      const lineStageYs = [];
+      lineItems.forEach((it, idx) => {
+        const rr = finalRects[idx];
+        let stageX = stageXBase;
+        if (!hasImg) {
+          stageX = clamp(Math.round((WIDTH - rr.w) / 2), 60, Math.max(60, WIDTH - Math.ceil(rr.w) - 60));
+        } else {
+          stageX = clamp(stageXBase, 34, Math.max(34, posterW - Math.ceil(rr.w) - 28));
+        }
+        it.rowHolder.style.left = (stageX - SAFE.left) + 'px';
+        it.rowHolder.style.top = (curStageY - SAFE.top) + 'px';
+        lineStageYs.push({ top: curStageY, bottom: curStageY + rr.h });
+        curStageY += Math.ceil(rr.h) + stepGap;
+      });
+
+      // Place horizontal woodblock split seam & iron divider bar cleanly separating the Hero zone!
+      const lowerEnd = hasImg ? HEIGHT : 956;
+      let seamY = Math.round(lowerEnd * 0.52);
+      if (lineStageYs.length >= 2) {
+        const seamAfter = heroOnTop ? 0 : Math.min(lineStageYs.length - 2, Math.max(0, heroIdx - 1));
+        seamY = Math.round((lineStageYs[seamAfter].bottom + lineStageYs[seamAfter + 1].top) / 2);
+      }
+      topPlank.style.height = seamY + 'px';
+      botPlank.style.top = seamY + 'px';
+      botPlank.style.height = Math.max(100, lowerEnd - seamY) + 'px';
+      dividerBar.style.top = (seamY - 8) + 'px';
+
+      layer.style.display = 'none';
+    });
+
+    scenesRoot.appendChild(layer);
+
+    return {
+      meta: st,
+      layer,
+      bgLayer,
+      chaseWin,
+      chaseInner,
+      fitTargets: [],
+      updateLocal(localT) {
+        // Fast physical press slam during [0 .. 1.0s]; 100% completed & stationary across [1.05s .. 4.0s] (covering 2.0s~3.5s & 2.5s shot).
+        const lt = clamp(localT, 0, st.dur);
+        const p = lt >= 1.05 ? 1 : easeStrike(lt / 0.95);
+        const rem = 1 - p;
+
+        topPlank.style.transform = rem === 0 ? 'none' : ('translate(0px, ' + (-48 * rem).toFixed(2) + 'px)');
+        botPlank.style.transform = rem === 0 ? 'none' : ('translate(0px, ' + (56 * rem).toFixed(2) + 'px)');
+        dividerBar.style.transform = rem === 0 ? 'none' : ('scaleX(' + (0.65 + 0.35 * p).toFixed(4) + ')');
+        if (photoPlate) {
+          photoPlate.plate.style.transform = rem === 0 ? 'none' : ('translate(' + (60 * rem).toFixed(2) + 'px, 0px)');
+          photoPlate.img.style.transform = rem === 0 ? 'scale(1.02)' : ('scale(' + (1.10 - 0.08 * p).toFixed(4) + ')');
+        }
+        lineItems.forEach((it, idx) => {
+          const dir = idx % 2 === 0 ? -1 : 1;
+          it.rowHolder.style.transform = rem === 0
+            ? 'none'
+            : ('translate(' + (64 * rem * dir).toFixed(2) + 'px, 0px)');
+        });
+      }
+    };
+  }
+
   // Compile each scene into DOM with multi-beat choreography & continuous woodblock material motion.
   function compileScene(st) {
+    if (IS_THUMBNAIL) {
+      return compileThumbnailScene(st);
+    }
     const s = st.data;
     const pal = st.palette;
     const layer = el('div', 'scene-layer', {
@@ -948,6 +1420,7 @@ window.THEME = THEME;
       reliefGlyph = String(s.file || '');
     }
     const reliefEl = createCarvedReliefLayer(reliefGlyph, pal.bgRelief, st.index * 997 + 13);
+    if (st.type === 'doc') reliefEl.style.willChange = '';
     bgLayer.appendChild(reliefEl);
 
     const animHooks = [];
@@ -2302,22 +2775,25 @@ window.THEME = THEME;
           box.appendChild(fSlab.wrap);
         }
 
+        const baseRowInk = isCode ? '#D8D0C0' : '#26211A';
+        const activeRowInk = isCode ? '#FFFFFF' : '#0B0A08';
+        const activeStroke = isCode ? '0.75px #FFFFFF' : '0.55px #0B0A08';
+
         rows.forEach((r, idx) => {
           const isHot = idx === hotIdx;
           const rowWrap = el('div', '', {
             position: 'relative',
             padding: '10px 16px 10px 16px',
-            borderBottom: isCode ? '2px solid rgba(244,239,228,0.16)' : '2px solid rgba(20,19,17,0.18)',
-            transformOrigin: 'left center',
-            willChange: 'transform, opacity'
+            borderBottom: isCode ? '2px solid rgba(244,239,228,0.22)' : '2px solid rgba(20,19,17,0.22)',
+            transformOrigin: 'left center'
           });
           const focusBar = el('div', '', {
             position: 'absolute', inset: '0',
-            backgroundColor: isHot ? hotColor : (isCode ? '#26231D' : '#DDD0B1'),
-            backgroundImage: getWoodPlankTexture(isHot ? hotColor : (isCode ? '#26231D' : '#DDD0B1')),
+            backgroundColor: isHot ? (isCode ? '#B5240E' : hotColor) : (isCode ? '#2C2720' : '#D9C391'),
+            backgroundImage: getWoodPlankTexture(isHot ? (isCode ? '#B5240E' : hotColor) : (isCode ? '#2C2720' : '#D9C391')),
             boxShadow: isHot
-              ? ('inset 0 0 0 3px ' + (isCode ? '#F4EFE4' : '#141311'))
-              : ('inset 0 0 0 2px ' + (isCode ? 'rgba(244,239,228,0.35)' : 'rgba(20,19,17,0.32)')),
+              ? ('inset 0 0 0 3px ' + (isCode ? '#FFFFFF' : '#141311'))
+              : ('inset 0 0 0 2px ' + (isCode ? 'rgba(244,239,228,0.45)' : 'rgba(20,19,17,0.38)')),
             transformOrigin: 'left center',
             transform: 'scaleX(0)',
             display: 'none',
@@ -2328,19 +2804,19 @@ window.THEME = THEME;
           const rt = textEl('div', (r && r.t) ? r.t : '', '', {
             position: 'relative', zIndex: '2',
             fontFamily: isCode ? THEME.fonts.mono : THEME.fonts.proof,
-            fontWeight: '700',
+            fontWeight: '400',
             fontSize: rowPx + 'px',
             lineHeight: '1.34',
-            color: sheetFg,
+            color: baseRowInk,
             whiteSpace: isCode ? 'pre-wrap' : 'normal',
             width: 'fit-content',
-            maxWidth: '93%'
+            maxWidth: '87%'
           });
           rt.dataset.baseSize = String(rowPx);
           rt.dataset.minSize = String(MIN_DOC_PX);
           rowWrap.appendChild(rt);
           box.appendChild(rowWrap);
-          rowEntries.push({ rowWrap, focusBar, isHot, idx });
+          rowEntries.push({ rowWrap, focusBar, rt, isHot, idx, baseRowInk, activeRowInk, activeStroke });
         });
         return box;
       }
@@ -2358,7 +2834,9 @@ window.THEME = THEME;
             boxShadow: '0 8px 0 ' + pal.rule,
             overflow: 'hidden'
           });
-          paperSheet.appendChild(createCarvedReliefLayer(s.file, sheetRelief, st.index * 409));
+          const docRelief = createCarvedReliefLayer(s.file, sheetRelief, st.index * 409);
+          docRelief.style.willChange = '';
+          paperSheet.appendChild(docRelief);
           bgLayer.appendChild(paperSheet);
           sheetPanelRef = paperSheet;
           sheetShiftAxis = 'y';
@@ -2426,7 +2904,9 @@ window.THEME = THEME;
             boxShadow: '0 -8px 0 ' + pal.rule,
             overflow: 'hidden'
           });
-          codeBlock.appendChild(createCarvedReliefLayer(s.file, sheetRelief, st.index * 613));
+          const docRelief = createCarvedReliefLayer(s.file, sheetRelief, st.index * 613);
+          docRelief.style.willChange = '';
+          codeBlock.appendChild(docRelief);
           bgLayer.appendChild(codeBlock);
           sheetPanelRef = codeBlock;
           sheetShiftAxis = 'y';
@@ -2499,7 +2979,9 @@ window.THEME = THEME;
           boxShadow: sheetFirst ? ('8px 0 0 ' + pal.rule) : ('-8px 0 0 ' + pal.rule),
           overflow: 'hidden'
         });
-        sheetBgPanel.appendChild(createCarvedReliefLayer(s.file, sheetRelief, st.index * 521));
+        const docRelief = createCarvedReliefLayer(s.file, sheetRelief, st.index * 521);
+        docRelief.style.willChange = '';
+        sheetBgPanel.appendChild(docRelief);
         bgLayer.appendChild(sheetBgPanel);
         sheetPanelRef = sheetBgPanel;
         sheetShiftAxis = 'x';
@@ -2590,17 +3072,23 @@ window.THEME = THEME;
             : 'translate(' + delta.toFixed(2) + 'px, 0)';
         }
 
+        // Keep all non-active lines crisp at opacity 1 & contrast >= 9:1; emphasize active line via larger scale & bold ink!
         rowEntries.forEach((re) => {
+          re.rowWrap.style.opacity = '1';
           if (re.idx === activeRowIdx) {
-            const sc = 0.96 + 0.085 * stepLocalP;
-            const tx = -6 + 14 * stepLocalP;
-            re.rowWrap.style.opacity = '1';
+            const sc = 1.0 + 0.125 * stepLocalP;
+            const tx = 10 * stepLocalP;
             re.rowWrap.style.transform = 'translate(' + tx.toFixed(2) + 'px, 0) scale(' + sc.toFixed(4) + ')';
+            re.rt.style.fontWeight = '700';
+            re.rt.style.color = re.activeRowInk;
+            re.rt.style.webkitTextStroke = re.activeStroke;
             re.focusBar.style.display = 'block';
             re.focusBar.style.transform = 'scaleX(' + (0.25 + 0.75 * stepLocalP).toFixed(4) + ')';
           } else {
-            re.rowWrap.style.opacity = '0.46';
-            re.rowWrap.style.transform = 'translate(-8px, 0) scale(0.94)';
+            re.rowWrap.style.transform = 'none';
+            re.rt.style.fontWeight = '400';
+            re.rt.style.color = re.baseRowInk;
+            re.rt.style.webkitTextStroke = '0px transparent';
             re.focusBar.style.display = 'none';
           }
         });
@@ -3379,6 +3867,7 @@ window.THEME = THEME;
   // Deterministic fit pass after fonts load: sizes full-width heroes and prevents container overflow while honoring floors.
   function fitSceneLayouts() {
     sizeFullWidthHeroes();
+    thumbFitJobs.forEach((fn) => fn());
     paintAllReliefCanvases();
 
     compiled.forEach((c) => {

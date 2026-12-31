@@ -1,6 +1,6 @@
 // Scripts written by someone else, or written wrong: named errors, no surprises.
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawnSync } from 'node:child_process';
-import { load, compile, readingTime, ScriptError } from '../src/script.mjs'; import { serve, open, clipFrames } from '../src/stage.mjs'; import { publish } from '../src/publish.mjs'; import { render } from '../src/render.mjs';
+import { load, compile, twoLines, readingTime, ScriptError } from '../src/script.mjs'; import { serve, open, clipFrames } from '../src/stage.mjs'; import { publish } from '../src/publish.mjs'; import { render } from '../src/render.mjs';
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'vt-h-')), dir = path.join(root, "100% 완성 'a'"); fs.mkdirSync(dir); process.on('exit', () => fs.rmSync(root, { recursive: true, force: true }));
 const ff = a => { const r = spawnSync('ffmpeg', ['-v', 'error', '-y', ...a]); assert.equal(r.status, 0, String(r.stderr)) };
 ff(['-f', 'lavfi', '-i', 'testsrc2=s=160x160:r=30:d=4', '-pix_fmt', 'yuv420p', path.join(dir, 'c.mp4')]); ff(['-f', 'lavfi', '-i', 'color=red:s=16x16', '-frames:v', '1', path.join(dir, 'p.png')]); fs.copyFileSync(path.join(dir, 'p.png'), path.join(root, 'private.png'));
@@ -44,3 +44,4 @@ test('a script for the Short only still gets a thumbnail, from odd paths too', {
   const f = put({ title: 't', music: false, scenes: [{ ...say, in: 'tall', dur: 1, images: ['c.mp4'] }] }), r = spawnSync(process.execPath, [path.resolve('bin/cli.mjs'), 'make', f, '-f', 'tall', '-t', 'razor-cut', '-j', '1'], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stdout + r.stderr); assert.ok(fs.existsSync(path.join(dir, 'out', path.basename(f, '.json') + '-thumbnail.jpg')));
 });
+test('a single long thumbnail line becomes two', () => { assert.equal(twoLines(['혼자서 게임 만들기']).length, 2); assert.equal(twoLines(['혼자서 게임 만들기']).join(' '), '혼자서 게임 만들기'); assert.deepEqual(twoLines(['달려요']), ['달려요']); assert.deepEqual(twoLines(['띄어쓰기없는긴제목이에요']), ['띄어쓰기없는긴제목이에요']); assert.deepEqual(twoLines(['a b c d e f', 'g']), ['a b c d e f', 'g']) });

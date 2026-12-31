@@ -237,6 +237,28 @@
     pointer-events: none;
     transform-origin: 50% 82%;
   }
+
+  /* Dedicated YouTube thumbnail mode (2D cut-paper craft only, zero 3D/transitions) */
+  #stage.is-thumbnail-stage {
+    perspective: none;
+  }
+
+  .scene.scene-thumbnail {
+    transform-style: flat;
+  }
+
+  .thumb-plaque {
+    position: relative;
+    width: fit-content;
+    max-width: 100%;
+  }
+
+  .thumb-line-text {
+    display: block;
+    width: fit-content;
+    word-break: keep-all;
+    overflow-wrap: normal;
+  }
 </style>
 </head>
 <body>
@@ -2408,16 +2430,298 @@ function buildOutroScene(scene, isTall, W, H) {
 }
 
 /* ==========================================================================
+   YouTube Thumbnail Dedicated Layout (ONLY when window.VIDEO.thumbnail === true)
+   ========================================================================== */
+function buildThumbnailBookBaseHTML(W, H, hasPhoto) {
+  const c = THEME.colors;
+  const floorY = 944;
+  const spineX = hasPhoto ? 1268 : 960;
+  let rays = '';
+  const rayOriginX = hasPhoto ? 640 : 860;
+  const rayOriginY = 490;
+  for (let r = 0; r < 14; r++) {
+    const a0 = -96 + r * 15;
+    rays += '<polygon points="0,0 -74,-1280 74,-1280" fill="rgba(255,216,132,0.22)" transform="rotate(' + a0 + ')"/>';
+  }
+
+  return (
+    '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="display:block">' +
+      '<defs>' +
+        '<radialGradient id="thumbDeskGlow" cx="44%" cy="38%" r="70%">' +
+          '<stop offset="0%" stop-color="' + c.deskGlow + '"/>' +
+          '<stop offset="100%" stop-color="#1E130E"/>' +
+        '</radialGradient>' +
+        '<linearGradient id="thumbArchPaper" x1="0" y1="0" x2="0" y2="1">' +
+          '<stop offset="0%" stop-color="#FBF4E7"/>' +
+          '<stop offset="76%" stop-color="#F3E6D1"/>' +
+          '<stop offset="100%" stop-color="#E2CEB2"/>' +
+        '</linearGradient>' +
+        '<linearGradient id="thumbFloorL" x1="0" y1="0" x2="1" y2="0">' +
+          '<stop offset="0%" stop-color="#F2E6D4"/>' +
+          '<stop offset="92%" stop-color="#E2CFB5"/>' +
+          '<stop offset="100%" stop-color="#C5AB8B"/>' +
+        '</linearGradient>' +
+        '<linearGradient id="thumbFloorR" x1="0" y1="0" x2="1" y2="0">' +
+          '<stop offset="0%" stop-color="#C5AB8B"/>' +
+          '<stop offset="10%" stop-color="#E5D4BC"/>' +
+          '<stop offset="100%" stop-color="#F4E9D8"/>' +
+        '</linearGradient>' +
+        '<clipPath id="thumbArchClip">' +
+          '<path d="M36,' + floorY + ' L36,54 Q230,16 490,34 Q730,12 960,14 Q1190,12 1430,34 Q1690,16 1884,54 L1884,' + floorY + ' Z"/>' +
+        '</clipPath>' +
+      '</defs>' +
+
+      /* Warm walnut tabletop around open hardcover pop-up book */
+      '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="url(#thumbDeskGlow)"/>' +
+      '<rect x="0" y="' + (floorY - 18) + '" width="' + W + '" height="' + (H - floorY + 18) + '" fill="#1A100B"/>' +
+
+      /* Standing 3D Pop-up Book Arch Backdrop with bold cardboard drop shadow */
+      '<path d="M36,' + floorY + ' L36,54 Q230,16 490,34 Q730,12 960,14 Q1190,12 1430,34 Q1690,16 1884,54 L1884,' + floorY + ' Z" fill="rgba(10,4,1,0.52)" transform="translate(12,14)"/>' +
+      '<path d="M36,' + floorY + ' L36,54 Q230,16 490,34 Q730,12 960,14 Q1190,12 1430,34 Q1690,16 1884,54 L1884,' + floorY + ' Z" fill="url(#thumbArchPaper)" stroke="#A98963" stroke-width="4"/>' +
+
+      /* Cut-paper sunbeams & layered sage/sky stage hills clipped inside pop-up backdrop */
+      '<g clip-path="url(#thumbArchClip)">' +
+        '<g transform="translate(' + rayOriginX + ',' + rayOriginY + ')">' + rays + '</g>' +
+        '<path d="M36,' + floorY + ' L36,705 Q320,590 640,695 Q980,575 1320,685 Q1620,615 1884,690 L1884,' + floorY + ' Z" fill="' + c.skyPaper + '" stroke="rgba(70,92,98,0.34)" stroke-width="3"/>' +
+        '<path d="M36,' + floorY + ' L36,804 Q390,722 760,800 Q1160,715 1540,795 Q1730,756 1884,796 L1884,' + floorY + ' Z" fill="' + c.sagePaper + '" stroke="rgba(64,84,60,0.38)" stroke-width="3"/>' +
+      '</g>' +
+
+      /* Inner decorative stitched bookbinding border & vertical center spine fold crease */
+      '<path d="M54,' + (floorY - 10) + ' L54,72 Q238,36 490,52 Q730,32 960,34 Q1190,32 1430,52 Q1682,36 1866,72 L1866,' + (floorY - 10) + '" fill="none" stroke="rgba(164,84,48,0.34)" stroke-width="3" stroke-dasharray="12,8"/>' +
+      '<line x1="' + spineX + '" y1="18" x2="' + spineX + '" y2="' + floorY + '" stroke="rgba(82,52,26,0.28)" stroke-width="4"/>' +
+      '<line x1="' + (spineX + 3) + '" y1="18" x2="' + (spineX + 3) + '" y2="' + floorY + '" stroke="rgba(255,252,245,0.72)" stroke-width="2.5"/>' +
+
+      /* Chunky Open Hardcover & Multi-Layer Splayed Book Pages on Desk Floor (readable even at 160px!) */
+      '<polygon points="8,' + (floorY + 10) + ' 1912,' + (floorY + 10) + ' 1920,1076 0,1076" fill="' + c.bookCover + '" stroke="' + c.bookCoverEdge + '" stroke-width="4"/>' +
+      '<polygon points="22,' + floorY + ' ' + spineX + ',' + (floorY + 20) + ' ' + spineX + ',1058 6,1046" fill="#CBB495" stroke="rgba(74,46,22,0.42)" stroke-width="2"/>' +
+      '<polygon points="' + spineX + ',' + (floorY + 20) + ' 1898,' + floorY + ' 1914,1046 ' + spineX + ',1058" fill="#CBB495" stroke="rgba(74,46,22,0.42)" stroke-width="2"/>' +
+      '<polygon points="30,' + floorY + ' ' + spineX + ',' + (floorY + 17) + ' ' + spineX + ',1042 14,1030" fill="#DFCDB3" stroke="rgba(74,46,22,0.36)" stroke-width="2"/>' +
+      '<polygon points="' + spineX + ',' + (floorY + 17) + ' 1890,' + floorY + ' 1906,1030 ' + spineX + ',1042" fill="#DFCDB3" stroke="rgba(74,46,22,0.36)" stroke-width="2"/>' +
+      '<polygon points="38,' + floorY + ' ' + spineX + ',' + (floorY + 14) + ' ' + spineX + ',1026 24,1014" fill="url(#thumbFloorL)" stroke="#AD8F6C" stroke-width="2.5"/>' +
+      '<polygon points="' + spineX + ',' + (floorY + 14) + ' 1882,' + floorY + ' 1896,1014 ' + spineX + ',1026" fill="url(#thumbFloorR)" stroke="#AD8F6C" stroke-width="2.5"/>' +
+      /* Center V-fold pop-up gusset & terracotta silk bookmark ribbon */
+      '<polygon points="' + (spineX - 180) + ',' + (floorY + 4) + ' ' + spineX + ',' + (floorY + 54) + ' ' + (spineX + 180) + ',' + (floorY + 4) + ' ' + spineX + ',' + (floorY + 14) + '" fill="#D3B188" stroke="rgba(78,48,22,0.40)" stroke-width="2.2"/>' +
+      '<line x1="' + spineX + '" y1="' + (floorY + 14) + '" x2="' + spineX + '" y2="1060" stroke="rgba(48,28,12,0.48)" stroke-width="5"/>' +
+      '<polygon points="' + (spineX - 24) + ',1024 ' + (spineX + 24) + ',1024 ' + (spineX + 42) + ',1080 ' + spineX + ',1062 ' + (spineX - 42) + ',1080" fill="' + c.terracotta + '" stroke="' + c.terracottaDark + '" stroke-width="2"/>' +
+    '</svg>'
+  );
+}
+
+function buildThumbnailNoPhotoDioramaSVG() {
+  const c = THEME.colors;
+  return (
+    '<svg width="790" height="370" viewBox="0 0 790 370" style="display:block;overflow:visible">' +
+      /* Ground shadow under pop-up studio vignette */
+      '<ellipse cx="405" cy="342" rx="355" ry="26" fill="rgba(22,11,4,0.24)"/>' +
+
+      /* Left cluster: Fanned pop-up manuscript sheets + red proofread mark + brass magnifying loupe */
+      '<g transform="translate(26, 20) rotate(-6)">' +
+        '<rect x="8" y="12" width="210" height="275" rx="6" fill="rgba(20,10,4,0.22)"/>' +
+        '<rect x="0" y="0" width="210" height="275" rx="6" fill="' + c.kraftPaper + '" stroke="#6E4926" stroke-width="3"/>' +
+      '</g>' +
+      '<g transform="translate(88, 12) rotate(3.5)">' +
+        '<rect x="10" y="14" width="224" height="284" rx="6" fill="rgba(20,10,4,0.24)"/>' +
+        '<rect x="0" y="0" width="224" height="284" rx="6" fill="#FFFDF8" stroke="#6E4926" stroke-width="3.5"/>' +
+        '<rect x="22" y="24" width="180" height="24" rx="4" fill="' + c.sageDark + '"/>' +
+        '<line x1="26" y1="80" x2="192" y2="80" stroke="#4D3A2C" stroke-width="10" stroke-linecap="round"/>' +
+        '<line x1="26" y1="122" x2="174" y2="122" stroke="#7A6352" stroke-width="9" stroke-linecap="round"/>' +
+        '<line x1="26" y1="164" x2="196" y2="164" stroke="#7A6352" stroke-width="9" stroke-linecap="round"/>' +
+        '<line x1="26" y1="206" x2="156" y2="206" stroke="#7A6352" stroke-width="9" stroke-linecap="round"/>' +
+        /* Bold red editorial circle & cross-out mark */
+        '<ellipse cx="114" cy="144" rx="76" ry="34" fill="rgba(200,75,49,0.14)" stroke="' + c.terracotta + '" stroke-width="6"/>' +
+        '<line x1="54" y1="162" x2="174" y2="126" stroke="' + c.terracotta + '" stroke-width="6" stroke-linecap="round"/>' +
+        /* Terracotta bookmark flag tabs */
+        '<polygon points="222,56 276,48 262,70 276,90 222,92" fill="' + c.terracotta + '" stroke="' + c.terracottaDark + '" stroke-width="2"/>' +
+        '<polygon points="222,118 272,112 260,132 272,150 222,152" fill="' + c.brass + '" stroke="' + c.brassDark + '" stroke-width="2"/>' +
+      '</g>' +
+      /* Oversized brass magnifying loupe inspecting the manuscript */
+      '<g transform="translate(178, 128)">' +
+        '<circle cx="70" cy="74" r="64" fill="rgba(20,10,4,0.24)"/>' +
+        '<rect x="104" y="106" width="24" height="106" rx="9" transform="rotate(-38 116 156)" fill="' + c.bookCover + '" stroke="#28120A" stroke-width="3.5"/>' +
+        '<circle cx="64" cy="66" r="62" fill="rgba(255,244,204,0.42)" stroke="' + c.brass + '" stroke-width="14"/>' +
+        '<circle cx="64" cy="66" r="69" fill="none" stroke="' + c.brassDark + '" stroke-width="3"/>' +
+      '</g>' +
+
+      /* Right cluster: Cut-paper storyteller at drafting desk + articulated red architect lamp + pencil & crumpled draft */
+      /* Warm golden paper light cone from lamp */
+      '<polygon points="622,116 370,322 695,322" fill="rgba(255,222,132,0.38)"/>' +
+
+      /* Expressive cut-paper creator figure */
+      '<g transform="translate(382, 48)">' +
+        /* Back hair */
+        '<path d="M40,78 C36,22 134,20 132,78 L130,106 L42,106 Z" fill="#3B251A"/>' +
+        /* Ears & head */
+        '<circle cx="42" cy="84" r="11" fill="#F2DEC2" stroke="#5B3B22" stroke-width="2.5"/>' +
+        '<circle cx="130" cy="84" r="11" fill="#F2DEC2" stroke="#5B3B22" stroke-width="2.5"/>' +
+        '<circle cx="86" cy="78" r="44" fill="#F7E8D2" stroke="#5B3B22" stroke-width="3"/>' +
+        /* Cut-paper hair bangs */
+        '<path d="M43,68 C50,24 122,24 129,66 C113,54 98,62 85,52 C71,62 55,56 43,68 Z" fill="#4B3022" stroke="#2B1910" stroke-width="2"/>' +
+        /* Raised expressive eyebrows, eyes with catchlights, surprised mouth */
+        '<path d="M62,64 Q71,56 80,63" fill="none" stroke="#3B251A" stroke-width="3.5" stroke-linecap="round"/>' +
+        '<path d="M93,63 Q102,56 111,64" fill="none" stroke="#3B251A" stroke-width="3.5" stroke-linecap="round"/>' +
+        '<circle cx="71" cy="77" r="5.4" fill="#221914"/>' +
+        '<circle cx="102" cy="77" r="5.4" fill="#221914"/>' +
+        '<circle cx="73" cy="75" r="1.8" fill="#FFFDF8"/>' +
+        '<circle cx="104" cy="75" r="1.8" fill="#FFFDF8"/>' +
+        '<ellipse cx="87" cy="97" rx="7.5" ry="5.5" fill="#A6422C" stroke="#5B2216" stroke-width="2"/>' +
+        /* Coat & crisp white paper collar */
+        '<path d="M26,134 Q86,114 146,134 L164,264 L8,264 Z" fill="#41586E" stroke="#243444" stroke-width="3.5"/>' +
+        '<polygon points="66,125 86,154 106,125" fill="#FFFDF8" stroke="#5B3B22" stroke-width="2"/>' +
+        '<circle cx="144" cy="256" r="13" fill="#F7E8D2" stroke="#5B3B22" stroke-width="2.5"/>' +
+      '</g>' +
+
+      /* Tilted kraft drafting table slab + open sheet + crumpled paper ball + hexagonal wooden pencil */
+      '<polygon points="330,298 762,298 784,344 306,344" fill="#C9A276" stroke="#5A391C" stroke-width="3.5"/>' +
+      '<polygon points="446,314 548,292 642,316 544,334" fill="#FFFDF8" stroke="#6E4926" stroke-width="2.5"/>' +
+      '<line x1="546" y1="293" x2="544" y2="333" stroke="#8C6744" stroke-width="2"/>' +
+      /* Crumpled draft paper ball with internal fold creases */
+      '<g transform="translate(352, 278)">' +
+        '<polygon points="22,2 44,10 50,30 36,46 12,44 2,26 8,10" fill="#FAF2E4" stroke="#6E4B2A" stroke-width="2.5"/>' +
+        '<polyline points="8,10 26,24 44,10" fill="none" stroke="#9B7A56" stroke-width="2"/>' +
+        '<line x1="26" y1="24" x2="36" y2="46" stroke="#9B7A56" stroke-width="2"/>' +
+        '<line x1="26" y1="24" x2="12" y2="44" stroke="#9B7A56" stroke-width="2"/>' +
+      '</g>' +
+      /* Sharpened hexagonal wooden pencil */
+      '<g transform="translate(556, 274) rotate(17)">' +
+        '<rect x="0" y="0" width="16" height="16" rx="3" fill="#E07A68" stroke="#5A3426" stroke-width="2"/>' +
+        '<rect x="16" y="0" width="10" height="16" fill="#C69C4E" stroke="#5A3426" stroke-width="2"/>' +
+        '<rect x="26" y="0" width="76" height="16" fill="#E7B24B" stroke="#5A3426" stroke-width="2"/>' +
+        '<line x1="26" y1="6" x2="102" y2="6" stroke="rgba(90,52,24,0.45)" stroke-width="1.6"/>' +
+        '<line x1="26" y1="11" x2="102" y2="11" stroke="rgba(90,52,24,0.45)" stroke-width="1.6"/>' +
+        '<polygon points="102,0 126,8 102,16" fill="#F3D6A4" stroke="#5A3426" stroke-width="2"/>' +
+        '<polygon points="118,5.3 126,8 118,10.7" fill="#261C16"/>' +
+      '</g>' +
+
+      /* Articulated red architect desk lamp (100% uncovered!) */
+      '<g>' +
+        '<ellipse cx="718" cy="304" rx="46" ry="12" fill="' + c.bookCover + '" stroke="#28120A" stroke-width="3"/>' +
+        '<line x1="718" y1="298" x2="764" y2="178" stroke="#4D3322" stroke-width="13" stroke-linecap="round"/>' +
+        '<line x1="764" y1="178" x2="668" y2="92" stroke="#4D3322" stroke-width="12" stroke-linecap="round"/>' +
+        '<circle cx="764" cy="178" r="12" fill="' + c.brass + '" stroke="' + c.brassDark + '" stroke-width="3"/>' +
+        '<circle cx="668" cy="92" r="10" fill="' + c.brass + '" stroke="' + c.brassDark + '" stroke-width="2.5"/>' +
+        '<circle cx="634" cy="118" r="19" fill="#FFE68C"/>' +
+        '<polygon points="590,114 654,68 688,92 652,144" fill="' + c.terracotta + '" stroke="' + c.terracottaDark + '" stroke-width="3.5"/>' +
+      '</g>' +
+    '</svg>'
+  );
+}
+
+function buildThumbnailScene(scene, W, H) {
+  const c = THEME.colors;
+  const imgs = Array.isArray(scene.images) ? scene.images.filter(Boolean) : [];
+  const hasPhoto = imgs.length > 0;
+  const lines = Array.isArray(scene.lines) ? scene.lines : [];
+  let html = '';
+
+  /* Left scalloped terracotta cut-paper theatre proscenium wing */
+  html += (
+    '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;left:0;top:0;z-index:2;pointer-events:none">' +
+      '<path d="M0,0 L56,28 Q26,195 52,370 Q22,555 48,740 L24,995 L0,995 Z" fill="rgba(16,8,3,0.28)" transform="translate(8,10)"/>' +
+      '<path d="M0,0 L48,28 Q18,195 44,370 Q14,555 40,740 L18,995 L0,995 Z" fill="' + c.terracotta + '" stroke="rgba(48,20,10,0.48)" stroke-width="3"/>' +
+      (!hasPhoto ? (
+        '<path d="M1920,0 L1862,28 Q1892,195 1866,370 Q1896,555 1870,740 L1894,995 L1920,995 Z" fill="rgba(16,8,3,0.28)" transform="translate(-8,10)"/>' +
+        '<path d="M1920,0 L1870,28 Q1900,195 1874,370 Q1904,555 1878,740 L1900,995 L1920,995 Z" fill="' + c.bookCover + '" stroke="rgba(38,18,10,0.48)" stroke-width="3"/>'
+      ) : '') +
+    '</svg>'
+  );
+
+  if (hasPhoto) {
+    /* Show ONE photo ONCE at full 1080px screen height on the right (608x1080 = exact 1082:1922 aspect) */
+    const heroMedia = resolveMediaPath(imgs[imgs.length - 1]);
+    const mediaTag = isVideoMedia(heroMedia)
+      ? '<video src="' + escapeHtml(heroMedia) + '" muted playsinline preload="auto" style="display:block;width:100%;height:100%;object-fit:cover;"></video>'
+      : '<img class="thumb-hero-photo" src="' + escapeHtml(heroMedia) + '" alt="" decoding="sync" style="display:block;width:100%;height:100%;object-fit:cover;">';
+
+    html += (
+      '<div class="thumb-photo-standee" style="position:absolute;left:1280px;top:0;width:640px;height:' + H + 'px;z-index:4;">' +
+        /* Deep 3D pop-up shadow cast onto left open book page */
+        '<div style="position:absolute;left:-24px;top:0;width:40px;height:100%;background:linear-gradient(to right, rgba(18,9,4,0), rgba(18,9,4,0.36));"></div>' +
+        /* Multi-ply cream & kraft cardboard mount */
+        '<div class="paper-grain" style="position:absolute;left:0;top:0;width:640px;height:100%;background:#FFFDF8;border-left:4px solid #A67E53;box-shadow:-6px 0 0 #E1CEB5, -11px 0 0 rgba(70,42,20,0.42);"></div>' +
+        '<div style="position:absolute;left:624px;top:0;width:16px;height:100%;background:' + c.bookCover + ';border-left:2px solid #3A1D12;"></div>' +
+        /* Single full-height 608x1080 vertical photo (x=1296..1904, y=0..1080) */
+        '<div style="position:absolute;left:16px;top:0;width:608px;height:' + H + 'px;overflow:hidden;background:#D5C3AA;">' +
+          mediaTag +
+        '</div>' +
+        /* Tactile masking tape & brass rivets on outer left mount lip (never touches photo center!) */
+        '<div style="position:absolute;left:-44px;top:34px;">' + svgTape(118, 34, -14) + '</div>' +
+        '<div style="position:absolute;left:-42px;bottom:48px;">' + svgTape(118, 34, 12) + '</div>' +
+        '<div style="position:absolute;left:-3px;top:106px;">' + svgBrad(26) + '</div>' +
+        '<div style="position:absolute;left:-3px;bottom:120px;">' + svgBrad(26) + '</div>' +
+      '</div>'
+    );
+  } else {
+    /* Rich 3D cut-paper creator + red architect lamp + manuscript + loupe diorama filling open stage */
+    html += (
+      '<div class="thumb-craft-diorama" style="position:absolute;left:1010px;top:52px;width:790px;height:370px;z-index:3;">' +
+        buildThumbnailNoPhotoDioramaSVG() +
+      '</div>'
+    );
+  }
+
+  /* Optional label ticket badge (omitted cleanly when scene.label is absent) */
+  if (scene.label) {
+    html += (
+      '<div class="thumb-label-badge" style="position:absolute;left:' + (hasPhoto ? 52 : 90) + 'px;top:36px;z-index:7;">' +
+        '<div class="kraft-tag" style="position:absolute;inset:0;background:' + c.kraftPaper + ';border:2.5px solid #6E4723;transform:rotate(-1.4deg);border-radius:5px;"></div>' +
+        '<div style="position:absolute;left:12px;top:50%;margin-top:-11px;">' + svgBrad(22) + '</div>' +
+        '<div style="position:relative;padding:10px 28px 12px 44px;">' +
+          '<div class="ko-text fit-line f-sans" data-stage-text="1" style="font-weight:700;font-size:46px;line-height:1.15;color:' + c.ink + ';">' +
+            escapeHtml(scene.label) +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  /* Monumental layered cut-paper headline plaques (sized & vertically placed via live DOM fit) */
+  let plaquesHTML = '';
+  for (let i = 0; i < lines.length; i++) {
+    const isLast = (i === lines.length - 1);
+    plaquesHTML += (
+      '<div class="thumb-plaque" data-line-idx="' + i + '" style="position:relative;margin-bottom:' + (isLast ? 0 : 28) + 'px;z-index:' + (6 + i) + ';">' +
+        (isLast ? (
+          '<div style="position:absolute;left:46px;bottom:-26px;">' + svgGussetStrut(156, 30) + '</div>' +
+          '<div style="position:absolute;right:56px;bottom:-26px;">' + svgGussetStrut(156, 30) + '</div>'
+        ) : '') +
+        '<div class="thumb-plaque-shadow" style="position:absolute;inset:0;background:rgba(18,9,4,0.34);border-radius:6px;transform:translate(12px,16px);"></div>' +
+        '<div class="thumb-plaque-back paper-grain" style="position:absolute;inset:-6px;background:' + c.kraftPaper + ';border:2.5px solid rgba(78,48,22,0.45);border-radius:6px;"></div>' +
+        '<div class="thumb-plaque-face paper-grain" style="position:absolute;inset:0;background:#FFFDF8;border:4px solid #5C3324;border-radius:5px;">' +
+          '<div class="thumb-plaque-stitch" style="position:absolute;inset:9px;border:2.5px dashed rgba(255,250,240,0.52);border-radius:3px;display:none;"></div>' +
+        '</div>' +
+        '<div class="thumb-plaque-tape" style="position:absolute;left:22px;top:-15px;">' + svgTape(116, 28, -3) + '</div>' +
+        '<div style="position:absolute;right:14px;top:14px;">' + svgBrad(22) + '</div>' +
+        '<div class="thumb-plaque-pad" style="position:relative;padding:14px 24px 16px 24px;">' +
+          '<div class="ko-text f-hand thumb-line-text" data-stage-text="1" data-thumb-line="1" style="font-weight:400;font-size:180px;line-height:1.08;color:' + c.ink + ';white-space:nowrap;">' +
+            escapeHtml(lines[i]) +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  html += (
+    '<div class="thumb-headline-stack" style="position:absolute;left:' + (hasPhoto ? 50 : 88) + 'px;top:120px;z-index:6;">' +
+      plaquesHTML +
+    '</div>'
+  );
+
+  return html;
+}
+
+/* ==========================================================================
    Main Stage Engine — Live Page-Curl Transitions, 4-Plane Parallax & Occlusion
    ========================================================================== */
 (function initPaperStage() {
   const params = new URLSearchParams(window.location.search);
-  const formatParam = (params.get('format') || 'tall').toLowerCase();
+  const initialThumbFlag = Boolean(window.VIDEO && window.VIDEO.thumbnail === true);
+  const formatParam = (params.get('format') || (initialThumbFlag ? 'wide' : 'tall')).toLowerCase();
   const isWide = (formatParam === 'wide');
   const isTall = !isWide;
   const playMode = (params.get('play') === '1');
   const W = isWide ? 1920 : 1080;
   const H = isWide ? 1080 : 1920;
+  let isThumbVideo = initialThumbFlag;
 
   /* Bind THEME fonts & colors safely via CSSOM setProperty (never breaks on double quotes!) */
   const rootStyle = document.documentElement.style;
@@ -2440,7 +2744,14 @@ function buildOutroScene(scene, isTall, W, H) {
   stageEl.style.width = W + 'px';
   stageEl.style.height = H + 'px';
 
-  document.getElementById('book-base').innerHTML = buildBookBaseHTML(isTall, W, H);
+  if (isThumbVideo) {
+    const firstSc = (window.VIDEO && Array.isArray(window.VIDEO.scenes) && window.VIDEO.scenes[0]) || {};
+    const thumbHasPhoto = Array.isArray(firstSc.images) && firstSc.images.filter(Boolean).length > 0;
+    stageEl.classList.add('is-thumbnail-stage');
+    document.getElementById('book-base').innerHTML = buildThumbnailBookBaseHTML(W, H, thumbHasPhoto);
+  } else {
+    document.getElementById('book-base').innerHTML = buildBookBaseHTML(isTall, W, H);
+  }
 
   /* Sweeping studio spotlight beam + floating paper dust motes */
   const sunbeamEl = document.getElementById('sunbeam-layer');
@@ -2492,10 +2803,333 @@ function buildOutroScene(scene, isTall, W, H) {
   let visibleTextSources = [];
   let manualSeekPaused = false;
 
+  function fitThumbnailScene(rec) {
+    if (!rec || !rec.isThumbScene) return;
+    const el = rec.el;
+    const stackEl = rec.thumbStack;
+    const plaques = rec.thumbPlaques;
+    const lineEls = rec.thumbLines;
+    const n = lineEls.length;
+    if (!stackEl || n === 0) return;
+
+    const prevDisplay = el.style.display;
+    el.style.display = 'block';
+    stackEl.style.transform = 'none';
+    for (let i = 0; i < plaques.length; i++) {
+      plaques[i].style.transform = 'none';
+    }
+
+    const hasPhoto = (el.dataset.hasPhoto === '1');
+    const hasLabel = Boolean(el.querySelector('.thumb-label-badge'));
+    /* Target widest line: ~92.1% of left text zone when photo present; ~80.6% of 1920px when no photo */
+    const targetMaxW = hasPhoto ? 1194 : 1546;
+    const minLineH = 160; // Strictly >= 150px requirement with 10px margin
+    const padX = hasPhoto ? 20 : 28;
+    const stackLeft = hasPhoto ? 22 : (88 - padX);
+    stackEl.style.left = Math.max(18, stackLeft) + 'px';
+
+    const invScale = 1 / (previewScale || 1);
+    function measureNode(idx, fs, allowWrap, lsEm) {
+      const node = lineEls[idx];
+      node.style.width = 'fit-content';
+      node.style.fontSize = fs.toFixed(2) + 'px';
+      node.style.lineHeight = allowWrap ? '1.10' : '1.08';
+      node.style.letterSpacing = Math.min(.04, lsEm || 0).toFixed(4) + 'em';
+      node.style.whiteSpace = allowWrap ? 'normal' : 'nowrap';
+      node.style.maxWidth = allowWrap ? (targetMaxW + 'px') : 'none';
+      if (allowWrap) {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const rr = range.getBoundingClientRect();
+        const nr = node.getBoundingClientRect();
+        if (rr.width > 12 && rr.width < nr.width - 6) {
+          node.style.width = Math.ceil(rr.width * invScale + 6) + 'px';
+        }
+      }
+      const r = node.getBoundingClientRect();
+      return { w: r.width * invScale, h: r.height * invScale };
+    }
+
+    const refW = [];
+    const refH = [];
+    const singleFitFs = [];
+    const minSingleFs = [];
+    for (let i = 0; i < n; i++) {
+      const m = measureNode(i, 100, false, 0);
+      refW.push(Math.max(16, m.w));
+      refH.push(Math.max(16, m.h));
+      singleFitFs.push(100 * (targetMaxW / Math.max(16, m.w)));
+      minSingleFs.push(100 * (minLineH / Math.max(16, m.h)));
+    }
+
+    const fs = new Array(n).fill(160);
+    const wrap = new Array(n).fill(false);
+    const ls = new Array(n).fill(0);
+    let heroIdx = n - 1;
+
+    if (n === 1) {
+      heroIdx = 0;
+      if (singleFitFs[0] < minSingleFs[0]) {
+        wrap[0] = true;
+        let lo = minSingleFs[0], hi = 270;
+        for (let it = 0; it < 12; it++) {
+          const mid = (lo + hi) * 0.5;
+          const m = measureNode(0, mid, true, 0);
+          if (m.w <= targetMaxW + 4 && m.h <= 660) lo = mid;
+          else hi = mid;
+        }
+        fs[0] = lo;
+      } else {
+        const capFs = hasLabel ? 410 : 450;
+        fs[0] = Math.min(singleFitFs[0], capFs);
+        if (singleFitFs[0] > capFs) {
+          let lo = 0, hi = 0.42;
+          for (let it = 0; it < 12; it++) {
+            const mid = (lo + hi) * 0.5;
+            const m = measureNode(0, fs[0], false, mid);
+            if (m.w < targetMaxW) lo = mid;
+            else hi = mid;
+          }
+          ls[0] = lo;
+        }
+      }
+    } else {
+      /* Pick hero line so one line is >= 1.42x larger while EVERY line stays >= 160px tall */
+      const lastIdx = n - 1;
+      let minOtherReq = 148;
+      for (let i = 0; i < n - 1; i++) {
+        if (minSingleFs[i] > minOtherReq) minOtherReq = minSingleFs[i];
+      }
+
+      if (singleFitFs[lastIdx] >= minOtherReq * 1.42) {
+        /* Second/punchline row can be the giant hero row (e.g. thumb2: "광고랑 / 달랐어요") */
+        heroIdx = lastIdx;
+        const maxHeroCap = hasLabel ? 332 : 374;
+        fs[heroIdx] = Math.min(singleFitFs[heroIdx], maxHeroCap);
+        if (singleFitFs[heroIdx] > maxHeroCap) {
+          let lo = 0, hi = 0.36;
+          for (let it = 0; it < 12; it++) {
+            const mid = (lo + hi) * 0.5;
+            const m = measureNode(heroIdx, fs[heroIdx], false, mid);
+            if (m.w < targetMaxW) lo = mid;
+            else hi = mid;
+          }
+          ls[heroIdx] = lo;
+        }
+        for (let i = 0; i < n; i++) {
+          if (i === heroIdx) continue;
+          const desiredSub = fs[heroIdx] * 0.58;
+          const floorSub = minSingleFs[i] + 3;
+          if (singleFitFs[i] < floorSub) {
+            wrap[i] = true;
+            fs[i] = floorSub;
+          } else {
+            fs[i] = clamp(desiredSub, floorSub, Math.min(singleFitFs[i], fs[heroIdx] / 1.42));
+          }
+        }
+      } else {
+        /* Find shortest line to serve as giant hero row while longest line fills targetMaxW (e.g. thumb: "하룻밤에 / 세 번 갈아엎었어요") */
+        let bestHero = 0;
+        for (let i = 1; i < n; i++) {
+          if (singleFitFs[i] > singleFitFs[bestHero]) bestHero = i;
+        }
+        heroIdx = bestHero;
+
+        let widestSub = -1;
+        for (let i = 0; i < n; i++) {
+          if (i === heroIdx) continue;
+          if (widestSub === -1 || singleFitFs[i] < singleFitFs[widestSub]) widestSub = i;
+        }
+
+        let baseSubFs = 165;
+        for (let i = 0; i < n; i++) {
+          if (i === heroIdx) continue;
+          if (singleFitFs[i] >= minSingleFs[i]) {
+            fs[i] = singleFitFs[i];
+          } else {
+            /* Long sub-line wraps cleanly at word spaces while keeping height >= 160px */
+            wrap[i] = true;
+            let lo = minSingleFs[i], hi = 210;
+            for (let it = 0; it < 10; it++) {
+              const mid = (lo + hi) * 0.5;
+              const m = measureNode(i, mid, true, 0);
+              if (m.w <= targetMaxW + 4 && m.h <= 390) lo = mid;
+              else hi = mid;
+            }
+            fs[i] = lo;
+          }
+          if (i === widestSub) baseSubFs = fs[i];
+        }
+
+        const maxHeroCap = hasLabel ? 262 : 288;
+        if (singleFitFs[heroIdx] >= baseSubFs * 1.40) {
+          fs[heroIdx] = Math.min(singleFitFs[heroIdx], Math.max(baseSubFs * 1.56, baseSubFs + 76), maxHeroCap);
+        } else {
+          /* Both lines are long: wrap hero line cleanly at word spaces into 2 huge poster lines */
+          wrap[heroIdx] = true;
+          fs[heroIdx] = Math.min(Math.max(baseSubFs * 1.42, minSingleFs[heroIdx] * 1.38), 248);
+        }
+      }
+    }
+
+    /* Style hero plaque as Terracotta Cut-Paper Stamp & secondary plaque(s) as Cream Cotton Cardstock */
+    for (let i = 0; i < n; i++) {
+      const pl = plaques[i];
+      const face = pl.querySelector('.thumb-plaque-face');
+      const back = pl.querySelector('.thumb-plaque-back');
+      const stitch = pl.querySelector('.thumb-plaque-stitch');
+      const tape = pl.querySelector('.thumb-plaque-tape');
+      const pad = pl.querySelector('.thumb-plaque-pad');
+      const node = lineEls[i];
+      const isHero = (i === heroIdx);
+
+      if (isHero) {
+        face.style.background = THEME.colors.terracotta;
+        face.style.border = '4px solid ' + THEME.colors.terracottaDark;
+        face.style.boxShadow = '0 7px 0 #7E2613';
+        back.style.background = '#FFF6E8';
+        back.style.borderColor = 'rgba(92,54,28,0.45)';
+        back.style.transform = 'rotate(-0.9deg)';
+        if (stitch) stitch.style.display = 'block';
+        if (tape) tape.style.display = 'none';
+        node.style.color = '#FFFDF7';
+        node.style.textShadow = '0 4px 0 rgba(88, 22, 8, 0.48)';
+        pad.style.padding = '16px ' + (padX + 4) + 'px 18px ' + (padX + 4) + 'px';
+        pl.dataset.restTilt = (i % 2 === 0) ? '-0.85' : '0.75';
+      } else {
+        face.style.background = '#FFFDF8';
+        face.style.border = '3.5px solid #5C3324';
+        face.style.boxShadow = '0 6px 0 #D9C4A8';
+        back.style.background = THEME.colors.kraftPaper;
+        back.style.borderColor = 'rgba(78,48,22,0.45)';
+        back.style.transform = 'rotate(1.1deg)';
+        if (stitch) stitch.style.display = 'none';
+        if (tape) tape.style.display = 'block';
+        node.style.color = THEME.colors.ink;
+        node.style.textShadow = 'none';
+        pad.style.padding = '12px ' + padX + 'px 14px ' + padX + 'px';
+        pl.dataset.restTilt = (i % 2 === 0) ? '0.75' : '-0.85';
+      }
+      pl.style.transform = 'rotate(' + pl.dataset.restTilt + 'deg)';
+      measureNode(i, fs[i], wrap[i], ls[i]);
+    }
+
+    /* Final exact DOM post-tilt width calibration & >= 160px line-height enforcement */
+    let widestIdx = 0;
+    let widestW = 0;
+    for (let i = 0; i < n; i++) {
+      let r = lineEls[i].getBoundingClientRect();
+      let hNow = r.height * invScale;
+      if (hNow < minLineH) {
+        fs[i] = fs[i] * ((minLineH + 4) / Math.max(20, hNow));
+        const mCheck = measureNode(i, fs[i], wrap[i], ls[i]);
+        if (!wrap[i] && mCheck.w > targetMaxW + 12) {
+          wrap[i] = true;
+          measureNode(i, fs[i], true, 0);
+        }
+      }
+      r = lineEls[i].getBoundingClientRect();
+      const wNow = r.width * invScale;
+      if (wNow > widestW) {
+        widestW = wNow;
+        widestIdx = i;
+      }
+    }
+
+    if (!wrap[widestIdx] && Math.abs(widestW - targetMaxW) > 8) {
+      if (ls[widestIdx] > 0.001) {
+        let lo = 0, hi = 0.44;
+        for (let it = 0; it < 12; it++) {
+          const mid = (lo + hi) * 0.5;
+          measureNode(widestIdx, fs[widestIdx], false, mid);
+          const rw = lineEls[widestIdx].getBoundingClientRect().width * invScale;
+          if (rw < targetMaxW) lo = mid;
+          else hi = mid;
+        }
+        ls[widestIdx] = lo;
+        measureNode(widestIdx, fs[widestIdx], false, ls[widestIdx]);
+      } else {
+        fs[widestIdx] = fs[widestIdx] * (targetMaxW / Math.max(40, widestW));
+        measureNode(widestIdx, fs[widestIdx], false, 0);
+      }
+    }
+
+    /* Vertically center stack cleanly above floorY (944) and clear of bottom-right 260x120 badge (y < 960) */
+    const topSafeY = hasLabel ? 132 : 54;
+    const bottomSafeY = 928;
+    let stackRect = stackEl.getBoundingClientRect();
+    let stackH = stackRect.height * invScale;
+    const availH = bottomSafeY - topSafeY;
+
+    if (stackH > availH && n >= 2) {
+      const shrink = availH / stackH;
+      for (let i = 0; i < n; i++) {
+        plaques[i].style.marginBottom = (i === n - 1) ? '0px' : '18px';
+        const candidateFs = Math.max(minSingleFs[i] + 2, fs[i] * shrink);
+        fs[i] = candidateFs;
+        measureNode(i, fs[i], wrap[i], ls[i]);
+      }
+      stackRect = stackEl.getBoundingClientRect();
+      stackH = stackRect.height * invScale;
+    }
+
+    const centeredTop = Math.round(topSafeY + Math.max(0, (availH - stackH) * 0.48));
+    const finalTop = clamp(centeredTop, topSafeY, Math.max(topSafeY, bottomSafeY - Math.ceil(stackH)));
+    stackEl.style.top = finalTop + 'px';
+
+    /* Position no-photo 3D craft diorama into the open right stage pocket so zero space feels empty */
+    if (!hasPhoto && rec.thumbDiorama) {
+      const w0 = plaques[0].getBoundingClientRect().width * invScale;
+      const wLast = plaques[n - 1].getBoundingClientRect().width * invScale;
+      const stackRight0 = (88 - padX) + w0;
+      const stackRightLast = (88 - padX) + wLast;
+      rec.thumbDiorama.style.display = 'block';
+      if (n >= 2 && (1850 - stackRight0) >= 640) {
+        const dioX = clamp(Math.round(stackRight0 + 36), 880, 1075);
+        const sc = clamp((1845 - dioX) / 790, 0.78, 0.98);
+        rec.thumbDiorama.style.left = dioX + 'px';
+        rec.thumbDiorama.style.top = '44px';
+        rec.thumbDiorama.style.transformOrigin = '0 0';
+        rec.thumbDiorama.style.transform = 'scale(' + sc.toFixed(3) + ')';
+      } else if (n >= 2 && (1850 - stackRightLast) >= 640) {
+        const dioX = clamp(Math.round(stackRightLast + 36), 880, 1075);
+        const sc = clamp((1845 - dioX) / 790, 0.78, 0.96);
+        rec.thumbDiorama.style.left = dioX + 'px';
+        rec.thumbDiorama.style.top = '520px';
+        rec.thumbDiorama.style.transformOrigin = '0 0';
+        rec.thumbDiorama.style.transform = 'scale(' + sc.toFixed(3) + ')';
+      } else {
+        /* Both plaques span full stage width: hide wide diorama so nothing gets half-occluded */
+        rec.thumbDiorama.style.display = 'none';
+        rec.thumbDiorama.style.transform = 'none';
+      }
+      rec.thumbDiorama.dataset.restTransform = rec.thumbDiorama.style.transform || 'none';
+    }
+
+    el.style.display = prevDisplay;
+  }
+
+  function fitAllThumbnailScenes() {
+    for (let i = 0; i < sceneRecords.length; i++) {
+      if (sceneRecords[i].isThumbScene) {
+        fitThumbnailScene(sceneRecords[i]);
+      }
+    }
+  }
+
   function buildFromVideoData(video) {
     scenesRoot.innerHTML = '';
     sceneRecords.length = 0;
+    isThumbVideo = Boolean(video && video.thumbnail === true);
     const rawScenes = (video && Array.isArray(video.scenes)) ? video.scenes : [];
+
+    if (isThumbVideo) {
+      const firstSc = rawScenes[0] || {};
+      const thumbHasPhoto = Array.isArray(firstSc.images) && firstSc.images.filter(Boolean).length > 0;
+      stageEl.classList.add('is-thumbnail-stage');
+      document.getElementById('book-base').innerHTML = buildThumbnailBookBaseHTML(W, H, thumbHasPhoto);
+    }
+
     const variants = computeSceneVariants(rawScenes);
     let cursor = 0;
 
@@ -2507,30 +3141,37 @@ function buildOutroScene(scene, isTall, W, H) {
       cursor = end;
 
       const el = document.createElement('div');
-      el.className = 'scene scene-' + (s.type || 'say');
+      el.className = isThumbVideo ? 'scene scene-thumbnail' : ('scene scene-' + (s.type || 'say'));
       el.dataset.sceneId = s.id || ('s' + i);
 
       let inner = '';
-      switch (s.type) {
-        case 'hook':    inner = buildHookScene(s, isTall, W, H, variants[i]); break;
-        case 'quote':   inner = buildQuoteScene(s, isTall, W, H, variants[i]); break;
-        case 'compare': inner = buildCompareScene(s, isTall, W, H, variants[i]); break;
-        case 'steps':   inner = buildStepsScene(s, isTall, W, H, variants[i]); break;
-        case 'doc':     inner = buildDocScene(s, isTall, W, H, variants[i]); break;
-        case 'numbers': inner = buildNumbersScene(s, isTall, W, H, variants[i]); break;
-        case 'outro':   inner = buildOutroScene(s, isTall, W, H, variants[i]); break;
-        case 'say':
-        default:        inner = buildSayScene(s, isTall, W, H, i, variants[i]); break;
+      if (isThumbVideo) {
+        const hasImg = Array.isArray(s.images) && s.images.filter(Boolean).length > 0;
+        el.dataset.hasPhoto = hasImg ? '1' : '0';
+        inner = buildThumbnailScene(s, W, H);
+      } else {
+        switch (s.type) {
+          case 'hook':    inner = buildHookScene(s, isTall, W, H, variants[i]); break;
+          case 'quote':   inner = buildQuoteScene(s, isTall, W, H, variants[i]); break;
+          case 'compare': inner = buildCompareScene(s, isTall, W, H, variants[i]); break;
+          case 'steps':   inner = buildStepsScene(s, isTall, W, H, variants[i]); break;
+          case 'doc':     inner = buildDocScene(s, isTall, W, H, variants[i]); break;
+          case 'numbers': inner = buildNumbersScene(s, isTall, W, H, variants[i]); break;
+          case 'outro':   inner = buildOutroScene(s, isTall, W, H, variants[i]); break;
+          case 'say':
+          default:        inner = buildSayScene(s, isTall, W, H, i, variants[i]); break;
+        }
       }
       el.innerHTML = inner;
       scenesRoot.appendChild(el);
 
-      const trIn = i === 0 ? 'none' : chooseTransitionMode(rawScenes[i - 1], s, i);
+      const trIn = (i === 0 || isThumbVideo) ? 'none' : chooseTransitionMode(rawScenes[i - 1], s, i);
 
       sceneRecords.push({
         index: i,
         id: s.id || ('s' + i),
         type: s.type || 'say',
+        isThumbScene: isThumbVideo,
         variant: variants[i],
         raw: s,
         start: start,
@@ -2568,14 +3209,60 @@ function buildOutroScene(scene, isTall, W, H) {
         numbersCaliper: el.querySelector('.numbers-caliper'),
         numbersScaleBeam: el.querySelector('.numbers-scale-beam'),
         outroPostcard: el.querySelector('.outro-postcard'),
-        outroStars: Array.from(el.querySelectorAll('.outro-star'))
+        outroStars: Array.from(el.querySelectorAll('.outro-star')),
+        thumbStack: el.querySelector('.thumb-headline-stack'),
+        thumbPlaques: Array.from(el.querySelectorAll('.thumb-plaque')),
+        thumbLines: Array.from(el.querySelectorAll('.thumb-line-text')),
+        thumbPhotoStandee: el.querySelector('.thumb-photo-standee'),
+        thumbDiorama: el.querySelector('.thumb-craft-diorama')
       });
     }
     totalDuration = Number(cursor.toFixed(4));
+    if (isThumbVideo) {
+      fitAllThumbnailScenes();
+    }
   }
 
   /* Animate internal 3D pop-up mechanics & continuous 4-plane camera walk-in for a visible scene */
   function animateSceneInternals(rec, localT, wave, wave2) {
+    if (rec.isThumbScene) {
+      /* Settle 100% by t = 0.95s so 2.0s..3.5s (and t = 2.5s capture) is completely finished & static */
+      const uThumb = easeOutCubic(clamp(localT / 0.95, 0, 1));
+      for (let i = 0; i < rec.thumbPlaques.length; i++) {
+        const pl = rec.thumbPlaques[i];
+        const restTilt = Number(pl.dataset.restTilt || 0);
+        if (uThumb >= 0.999) {
+          pl.style.transform = 'rotate(' + restTilt + 'deg)';
+        } else {
+          const dy = lerp(24 + i * 10, 0, uThumb);
+          const sc = lerp(0.95, 1.0, uThumb);
+          pl.style.transform = 'translate(0px, ' + dy.toFixed(2) + 'px) rotate(' + restTilt + 'deg) scale(' + sc.toFixed(4) + ')';
+        }
+      }
+      if (rec.thumbPhotoStandee) {
+        if (uThumb >= 0.999) {
+          rec.thumbPhotoStandee.style.transform = 'none';
+        } else {
+          rec.thumbPhotoStandee.style.transform = 'translate(' + lerp(28, 0, uThumb).toFixed(2) + 'px, 0px)';
+        }
+      }
+      if (rec.thumbDiorama) {
+        const baseTr = rec.thumbDiorama.dataset.restTransform || '';
+        if (uThumb >= 0.999) {
+          rec.thumbDiorama.style.transform = baseTr;
+        } else {
+          rec.thumbDiorama.style.transform = 'translate(0px, ' + lerp(20, 0, uThumb).toFixed(2) + 'px) ' + baseTr;
+        }
+      }
+      for (let v = 0; v < rec.videos.length; v++) {
+        const vid = rec.videos[v];
+        if (vid.readyState >= 1 && Math.abs(vid.currentTime - localT) > 0.04) {
+          try { vid.currentTime = localT; } catch (_) {}
+        }
+      }
+      return;
+    }
+
     const uWalk = clamp(localT / Math.max(1.5, rec.dur), 0, 1);
     const uUnfold = (rec.index === 0) ? 1 : easeOutBack(clamp(localT / THEME.motion.unfoldDuration, 0, 1));
 
@@ -2854,9 +3541,11 @@ function buildOutroScene(scene, isTall, W, H) {
     visibleTextSources = [];
     curlSeamEl.style.display = 'none';
 
-    const wave = Math.sin(t * THEME.motion.lightDriftSpeed);
-    const wave2 = Math.cos(t * THEME.motion.lightDriftSpeed * 0.77);
-    sunbeamConeEl.style.transform = 'translate(' + (wave * 44).toFixed(1) + 'px, ' + (wave2 * 28).toFixed(1) + 'px)';
+    const wave = isThumbVideo ? 0 : Math.sin(t * THEME.motion.lightDriftSpeed);
+    const wave2 = isThumbVideo ? 0 : Math.cos(t * THEME.motion.lightDriftSpeed * 0.77);
+    sunbeamConeEl.style.transform = isThumbVideo
+      ? 'none'
+      : 'translate(' + (wave * 44).toFixed(1) + 'px, ' + (wave2 * 28).toFixed(1) + 'px)';
 
     if (sceneRecords.length === 0) return;
 
@@ -2891,12 +3580,12 @@ function buildOutroScene(scene, isTall, W, H) {
     let turnP = -1;
     let turnMode = 'none';
 
-    if (idx > 0 && localT < postD) {
+    if (!isThumbVideo && idx > 0 && localT < postD) {
       turningPrev = sceneRecords[idx - 1];
       turningNext = curr;
       turnP = (preD + localT) / spanD; // At t = curr.start (3.6s, 8.2s...), turnP = 0.421!
       turnMode = curr.trIn;
-    } else if (idx < sceneRecords.length - 1 && remT < preD) {
+    } else if (!isThumbVideo && idx < sceneRecords.length - 1 && remT < preD) {
       turningPrev = curr;
       turningNext = sceneRecords[idx + 1];
       turnP = (preD - remT) / spanD;
@@ -3092,6 +3781,7 @@ function buildOutroScene(scene, isTall, W, H) {
         '700 70px "GowunBatang"',
         '400 52px "GowunDodum"',
         '400 120px "Jua"',
+        '400 280px "Jua"',
         '700 96px "Gaegu"',
         '400 48px "IBMPlexSansKR"',
         '700 54px "IBMPlexSansKR"',
@@ -3102,6 +3792,10 @@ function buildOutroScene(scene, isTall, W, H) {
         return document.fonts.load(spec).catch(function () {});
       }));
       await document.fonts.ready;
+    }
+
+    if (isThumbVideo) {
+      fitAllThumbnailScenes();
     }
 
     const imgs = Array.from(scenesRoot.querySelectorAll('img'));
