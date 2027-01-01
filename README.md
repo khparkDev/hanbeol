@@ -15,7 +15,7 @@ One script file in, a full set of YouTube material out. ([한국어](README.ko.m
 
 Each picture shows the wide video and the Short made from the same script. The fable names its template; the tool picked the other three from the content.
 
-The template is chosen from what the script contains: steps and documents get a printed manual, screen recordings get a full-frame cut. You can also name one yourself. Korean type is a first-class citizen, and ten Korean font families are included.
+The template is chosen from what the script contains: steps and documents get a printed manual, scenes built on pictures or recordings get a full-frame cut. You can also name one yourself. Korean type is a first-class citizen, and ten Korean font families are included.
 
 ## Setup
 You need Node.js 22 or newer, `ffmpeg`, and Chromium.
@@ -24,6 +24,7 @@ You need Node.js 22 or newer, `ffmpeg`, and Chromium.
 npm install
 npx playwright-core install chromium-headless-shell
 ```
+On a bare Linux machine add `--with-deps` after `install`, which also installs the system libraries Chromium needs.
 
 ## Use
 ```
@@ -35,13 +36,41 @@ node bin/cli.mjs make    examples/ai-review/script.json     # make everything
 `-t riso-press` picks a template and `-f tall` makes one format only. A stopped run continues where it left off.
 
 ## Script
-`examples/` has the four complete scripts shown above. Their recordings and pictures are drawn by the code in the same folders. Scene types are `hook`, `say`, `quote`, `compare`, `steps`, `doc`, `numbers` and `outro`.
+`examples/` has the four complete scripts shown above. Their recordings and pictures are drawn by the code in the same folders.
+
+```json
+{
+  "title": "Three rules make a flock",
+  "template": "auto",
+  "thumbnail": { "lines": ["Three rules", "make a flock"], "image": { "src": "flock.mp4", "start": 3 } },
+  "publish": { "description": "For the description box", "tags": ["coding"] },
+  "scenes": [
+    { "type": "hook", "label": "230 birds", "lines": ["Three rules", "make a flock"], "images": [{ "src": "flock.mp4", "start": 1 }] },
+    { "type": "outro", "small": "Next time", "lines": ["A school of fish"] }
+  ]
+}
+```
+
+| Scene | Needs (optional in brackets) | Use |
+|---|---|---|
+| `hook` | `lines` (`images`) | the opening |
+| `say` | `lines` (`images`) | one thing said |
+| `quote` | `text` (`who`) | someone's words |
+| `compare` | `items: [{label, image}]` | before and after, or several side by side |
+| `steps` | `items: [{name}]` (`desc`) | an order of work |
+| `doc` | `rows: ["text"]` or `[{t}]` (`hot`, `file`, `code`) | a document or code; `hot: true` points at a row |
+| `numbers` | `items: [{value}]` (`label`, `unit`) | figures |
+| `outro` | `lines` (`small`) | the end |
+
+Every scene also takes `id`, `label` (a small tag), `lines` (up to 3) and `chapter` (a YouTube chapter name).
 
 - Leave out `dur` and the scene lasts as long as its text takes to read.
 - Pictures can be stills or recordings; recordings take `start` and `speed`.
 - `"voice": "line1.wav"` on a scene plays a recorded or synthesised voice. The scene stretches to fit it and the music steps back.
-- `music` is a sound file, `"calm"`, `"bright"`, `"drive"`, or `false`.
+- `music` is a sound file, `"calm"`, `"bright"`, `"drive"`, or `false`. Leave it out and the template brings its own.
 - `"in": "wide"` keeps a scene out of the Short.
+
+The tool does not check whether what the script says is true.
 
 Files must sit in the script's folder; `--allow-outside` lifts that for scripts you trust.
 

@@ -8,7 +8,7 @@
     { "id": "rule", "type": "say", "label": "규칙", "lines": ["한 번 접을 때마다", "두께가 두 배예요"] },
     { "id": "ten", "type": "numbers", "label": "10번 접으면", "lines": ["아직은", "손바닥 너비만 해요"], "items": [{ "label": "10번", "value": 10, "unit": "cm" }] },
     { "id": "twenty", "type": "numbers", "label": "20번 접으면", "lines": ["건물 30층을", "넘어가요"], "items": [{ "label": "20번", "value": 105, "unit": "m" }] },
-    { "id": "thirty", "type": "numbers", "label": "30번 접으면", "lines": ["여기서부터", "우주예요"], "items": [{ "label": "30번", "value": 107, "unit": "km" }] },
+    { "id": "thirty", "type": "numbers", "label": "30번 접으면", "lines": ["이제", "우주에 닿아요"], "items": [{ "label": "30번", "value": 107, "unit": "km" }] },
     { "id": "moon", "type": "numbers", "label": "42번 접으면", "lines": ["달보다", "멀리 가요"], "items": [{ "label": "달까지", "value": 38, "unit": "만 km" }, { "label": "종이 두께", "value": 44, "unit": "만 km" }] },
     { "id": "real", "type": "say", "label": "그런데", "lines": ["진짜로 접어 보면", "일곱 번쯤에서 막혀요"] },
     { "id": "end", "type": "outro", "small": "지금 옆에 있는 종이로", "lines": ["몇 번까지 접히는지", "해 보세요"] }

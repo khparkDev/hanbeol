@@ -5,6 +5,21 @@ A template is a folder: `templates/<id>/template.html` and `templates/<id>/templ
 ## template.html
 The page is opened as `template.html?data=video&format=wide|tall` and gets the script from `data/video.js` as `window.VIDEO`. Pictures are `media/<name>`, fonts are `fonts/<file>`. It must not call the network.
 
+```js
+window.VIDEO = {
+  title, thumbnail,                        // thumbnail: true only for the still, see rule 6
+  scenes: [{
+    id, type, dur,                         // always there; dur in seconds
+    label, lines, images,                  // may be missing
+    text, who,                             // quote
+    items,                                 // compare [{ label, image }], steps [{ name, desc }], numbers [{ label, value, unit }]
+    rows, file, code,                      // doc; rows are always [{ t, hot }]
+    small,                                 // outro
+  }],
+}
+```
+The page loads `data/video.js` itself with a plain `<script>` tag. A picture is either a file name (`"img-1a2b.jpg"`, shown as `media/img-1a2b.jpg`) or `{ src, focus }`, where `focus` is `[x, y]`, each from 0 to 1: the point to keep in view when the picture is cropped. Scripts may leave it out.
+
 It exposes one object:
 
 ```js

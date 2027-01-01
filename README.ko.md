@@ -15,7 +15,7 @@
 
 그림마다 같은 대본에서 나온 가로 영상과 쇼츠가 나란히 있어요. 템플릿은 우화만 대본에 적어서 정했고, 나머지 셋은 도구가 내용을 보고 골랐어요.
 
-템플릿은 대본 내용을 보고 골라요. 방법을 알려 주는 대본이면 인쇄 교본, 화면을 보여 주는 대본이면 화면이 꽉 차는 템플릿이에요. 직접 정할 수도 있어요.
+템플릿은 대본 내용을 보고 골라요. 방법을 알려 주는 대본이면 인쇄 교본, 화면을 보여 주는 대본이면 화면이 꽉 차는 템플릿이에요. 직접 정할 수도 있어요. 한글 글꼴 열 가지가 들어 있어요.
 
 ## 준비
 Node.js 22 이상, `ffmpeg`, 크로미움이 필요해요.
@@ -24,6 +24,7 @@ Node.js 22 이상, `ffmpeg`, 크로미움이 필요해요.
 npm install
 npx playwright-core install chromium-headless-shell
 ```
+새로 깐 리눅스라면 `install` 뒤에 `--with-deps`를 붙이세요. 크로미움에 필요한 시스템 라이브러리까지 함께 깔려요.
 
 ## 쓰기
 ```
@@ -48,15 +49,15 @@ node bin/cli.mjs make    examples/ai-review/script.json     # 전부 만들기
 }
 ```
 
-| 장면 | 꼭 있어야 하는 것 | 쓰는 곳 |
+| 장면 | 꼭 있어야 하는 것 (괄호는 없어도 돼요) | 쓰는 곳 |
 |---|---|---|
 | `hook` | `lines` | 첫 장면 |
 | `say` | `lines` | 말 한마디. `images`가 있으면 함께 보여요 |
 | `quote` | `text` (`who`) | 누가 한 말 |
 | `compare` | `items: [{label, image}]` | 전과 후, 여러 개 견주기 |
-| `steps` | `items: [{name, desc}]` | 순서 |
-| `doc` | `rows: [{t, hot}]` (`file`, `code`) | 문서나 코드. `hot`인 줄을 짚어요 |
-| `numbers` | `items: [{label, value, unit}]` | 숫자 |
+| `steps` | `items: [{name}]` (`desc`) | 순서 |
+| `doc` | `rows: ["글"]` 또는 `[{t}]` (`hot`, `file`, `code`) | 문서나 코드. `hot`인 줄을 짚어요 |
+| `numbers` | `items: [{value}]` (`label`, `unit`) | 숫자 |
 | `outro` | `lines` (`small`) | 끝 |
 
 - `dur`(초)를 안 쓰면 글을 읽는 데 걸리는 시간으로 정해요.
@@ -68,7 +69,7 @@ node bin/cli.mjs make    examples/ai-review/script.json     # 전부 만들기
 - 화면의 글과 영상 속 말이 사실인지는 도구가 보지 않아요.
 
 ## 템플릿 만들기
-[docs/templates.md](docs/templates.md)를 보세요. HTML 파일 하나면 돼요.
+[docs/templates.md](docs/templates.md)를 보세요. `template.html`과, 이름과 쓰임새를 적는 `template.json` 두 파일이면 돼요.
 
 ## 라이선스
 코드는 Apache-2.0이에요. `fonts/`의 글꼴은 모두 SIL Open Font License예요. 글꼴마다 라이선스 파일이 함께 있어요.

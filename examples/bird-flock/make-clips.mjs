@@ -1,4 +1,5 @@
 // Draws the four recordings of this example: a real flocking simulation, one rule added at a time.
+// Two helpers keep the birds on screen and are not among the three rules: the edges turn them back, and with rule three a weak pull holds the flock near the middle.
 // node examples/bird-flock/make-clips.mjs
 import { chromium } from 'playwright-core'; import { spawn } from 'node:child_process'; import path from 'node:path';
 import { findBrowser } from '../../src/stage.mjs';
