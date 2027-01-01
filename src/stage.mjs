@@ -12,27 +12,29 @@ export const track = p => { children.add(p); p.on('close', () => children.delete
 
 export function run(cmd, args, feed) {
   return new Promise((ok, no) => {
-    const p = track(spawn(cmd, args, { stdio: [feed ? 'pipe' : 'ignore', 'pipe', 'pipe'], windowsHide: true })); let out = '', err = '';
-    p.stdout.on('data', d => out += d); p.stderr.on('data', d => err = (err + d).slice(-4000));
-    p.on('error', e => no(e.code === 'ENOENT' ? Error(`${cmd} is not installed or not on PATH`) : e)); p.on('close', c => c ? no(Error(`${cmd} failed (${c}): ${err.trim()}`)) : ok(out));
+    const p = track(spawn(cmd, args, { stdio: [feed ? 'pipe' : 'ignore', 'pipe', 'pipe'], windowsHide: true })); const out = []; let err = '';
+    p.stdout.on('data', d => out.push(d)); p.stderr.on('data', d => err = (err + d).slice(-4000));
+    p.on('error', e => no(e.code === 'ENOENT' ? Error(`${cmd} is not installed or not on PATH`) : e)); p.on('close', c => c ? no(Error(`${cmd} failed (${c}): ${err.trim()}`)) : ok(Buffer.concat(out)));
     if (feed) { p.stdin.on('error', () => { }); p.stdin.end(feed) }
   });
 }
 
 /** Recorded clips become numbered stills: exact frames, any order, no <video> seeking. Cached by content. */
-const making = new Map;
+const making = new Map, waiting = []; let running = 0;
+const gate = async fn => { if (running >= 4) await new Promise(r => waiting.push(r)); running++; try { return await fn() } finally { running--; waiting.shift()?.() } };
 export async function clipFrames(clips, cache) {
   const got = await Promise.allSettled(Object.entries(clips).map(async ([name, c]) => {
     const st = fs.statSync(c.file), key = crypto.createHash('sha1').update([c.file, st.size, st.mtimeMs, c.from, c.speed, c.dur, FPS].join('|')).digest('hex').slice(0, 16), dir = path.join(cache, 'clips', key);
     if (!fs.existsSync(dir)) {
-      if (!making.has(dir)) making.set(dir, (async () => { // written aside, then renamed: a folder that exists is complete
+      if (!making.has(dir)) making.set(dir, gate(async () => { // written aside, then renamed: a folder that exists is complete
+        if (fs.existsSync(dir)) return;
         const tmp = `${dir}.${process.pid}`; fs.rmSync(tmp, { recursive: true, force: true }); fs.mkdirSync(tmp, { recursive: true }); half.add(tmp);
         try {
           await run('ffmpeg', ['-v', 'error', '-y', '-ss', String(c.from), '-t', String(c.dur * c.speed + .2), ...input(c.file), '-an', '-vf', `setpts=(PTS-STARTPTS)/${c.speed},fps=${FPS},scale='min(1920,iw)':'min(1920,ih)':force_original_aspect_ratio=decrease`, '-q:v', '2', path.join(tmp.replaceAll('%', '%%'), '%06d.jpg')]);
           if (!fs.readdirSync(tmp).length) throw Error(`${c.file}: no picture at ${c.from}s, is the start past the end?`);
           try { fs.renameSync(tmp, dir) } catch (e) { if (!fs.existsSync(dir)) throw e }
         } finally { fs.rmSync(tmp, { recursive: true, force: true }); half.delete(tmp) }
-      })().finally(() => making.delete(dir)));
+      }).finally(() => making.delete(dir)));
       await making.get(dir);
     }
     const n = fs.readdirSync(dir).length;

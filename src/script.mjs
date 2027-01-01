@@ -1,6 +1,6 @@
 // Script file -> validated, timed scene list per format.
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { spawnSync } from 'node:child_process';
-import { MOODS } from './sound.mjs';
+import { SONGS } from './pick.mjs';
 
 export const FORMATS = { wide: { width: 1920, height: 1080 }, tall: { width: 1080, height: 1920 } };
 export const FPS = 30;
@@ -95,7 +95,7 @@ export function load(file, { outside = false } = {}) {
   else if (p) { for (const k of ['title', 'shortTitle', 'description', 'shortDescription']) if (!opt(p[k])) bad.push(`publish: "${k}" must be text`); if (p.tags !== undefined && !(Array.isArray(p.tags) && p.tags.every(str))) bad.push('publish: "tags" must be a list of words') }
   let music = raw.music;
   if (typeof music === 'string' && /\.\w{2,4}$/.test(music)) { const f = locate(music, 'music'); if (f && !seconds(f)) bad.push(`music: no sound in ${music}`); music = { file: f } }
-  else if (music !== undefined && music !== false && !MOODS.includes(music)) bad.push(`music: must be a sound file, ${MOODS.map(m => `"${m}"`).join(', ')} or false`);
+  else if (music !== undefined && music !== false && music !== 'auto' && !SONGS.includes(music)) bad.push(`music: must be a sound file, "auto", ${SONGS.map(m => `"${m}"`).join(', ')} or false`);
   const th = raw.thumbnail; let thumb;
   if (th !== undefined && !obj(th)) bad.push('thumbnail: must be an object');
   else if (th) {
@@ -105,6 +105,11 @@ export function load(file, { outside = false } = {}) {
     if (th.image !== undefined && th.lines === undefined) bad.push('thumbnail: an "image" needs "lines" to go with it');
     const im = th.image !== undefined ? media(th.image, 'thumbnail: image') : null;
     if (fine) thumb = { id: 'thumbnail', type: 'hook', dur: 4, label: th.label, lines: twoLines(th.lines), images: im ? [im] : undefined };
+  }
+  if (!bad.length) for (const f of [...new Set(raw.formats || Object.keys(FORMATS))]) {
+    const list = scenes.filter(s => !s.in || [].concat(s.in).includes(f));
+    const total = list.reduce((t, s) => t + Math.round((s.dur ?? Math.max(readingTime(s, f), s.voice ? LEAD + s.voice.dur + TAIL : 0)) * FPS) / FPS, 0);
+    if (total > 3600) bad.push(`${f}: runs ${Math.round(total)}s, over the 1 hour (3600s) limit`);
   }
   if (bad.length) throw new ScriptError(bad);
   return { ...raw, music, thumb, dir, scenes };
@@ -124,5 +129,6 @@ export function compile(script, format) {
     return { ...rest, dur, images: s.images?.map(use), items: s.items?.map((i, k) => i.image ? { ...i, image: use(i.image, 'i' + k) } : i), rows: s.rows?.map(r => typeof r === 'string' ? { t: r } : r) };
   });
   if (!scenes.length) throw new ScriptError([`no scene is left for "${format}"`]);
+  if (at / FPS > 3600) throw new ScriptError([`${format}: runs ${Math.round(at / FPS)}s, over the 1 hour (3600s) limit`]);
   return { video: { id: 'video', title: script.title, theme: script.theme, scenes }, media, clips, voices, outline, format, duration: at / FPS };
 }

@@ -1,9 +1,9 @@
 // Frames -> chunks -> one mp4. Chunks begin where scenes begin, so a seam between two browsers falls on a cut. Finished chunks are kept, so a stopped render continues where it was.
 import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import crypto from 'node:crypto'; import { spawn } from 'node:child_process';
-import { FPS, input } from './script.mjs'; import { open, run, serve, clipFrames, track } from './stage.mjs'; import { soundtrack } from './sound.mjs';
+import { FPS, input } from './script.mjs'; import { open, run, serve, clipFrames, track } from './stage.mjs'; import { soundtrack } from './sound.mjs'; import { music } from './music.mjs'; import { songFor } from './pick.mjs';
 const COLOR = ['-vf', 'scale=in_range=pc:in_color_matrix=bt601:out_range=tv:out_color_matrix=bt709,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'];
 
-export async function render({ template, comp, format, script, out, cache, workers, chunk = 240, onProgress = () => { } }) {
+export async function render({ template, comp, format, script, song, out, cache, workers, chunk = 240, onProgress = () => { } }) {
   const frames = await clipFrames(comp.clips, cache), total = Math.round(comp.duration * FPS);
   const fonts = path.resolve(import.meta.dirname, '../fonts'), files = [...Object.values(comp.media), ...Object.values(comp.clips).map(c => c.file), ...fs.readdirSync(fonts).map(f => path.join(fonts, f))].map(f => { const s = fs.statSync(f); return f + s.size + s.mtimeMs });
   const id = crypto.createHash('sha1').update(JSON.stringify([comp.video, comp.clips, files, format, chunk, 'v3'])).update(fs.readFileSync(path.join(template.dir, 'template.html'))).digest('hex').slice(0, 16), dir = path.join(cache, 'chunks', id);
@@ -33,7 +33,8 @@ export async function render({ template, comp, format, script, out, cache, worke
   const listFile = path.join(dir, 'list.txt'); fs.writeFileSync(listFile, jobs.map(j => `file '${path.basename(j.file)}'`).join('\n'));
   // sound
   const m = script.music, own = m?.file, cuts = []; let t = 0; for (const s of comp.video.scenes) { if (t) cuts.push(t); t += s.dur }
-  const pcm = path.join(dir, 'sound.f32'); fs.writeFileSync(pcm, soundtrack(comp.duration, cuts, { mood: !own && typeof m === 'string' ? m : template.sound?.mood, cut: template.sound?.cut, music: m !== false && !own }));
+  const chosen = !own && (song !== undefined ? song : songFor(script, comp.video, template).song);
+  const pcm = path.join(dir, 'sound.f32'); fs.writeFileSync(pcm, soundtrack(comp.duration, cuts, { cut: template.sound?.cut, bus: chosen ? await music(chosen, comp.duration) : undefined }));
   const inputs = ['-f', 'f32le', '-ar', '48000', '-ac', '2', '-i', pcm], level = 'loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000', D = comp.duration, voices = comp.voices || [], graph = [];
   if (own) { inputs.push('-stream_loop', '-1', ...input(own)); graph.push(`[2:a]aresample=48000,aformat=channel_layouts=stereo,atrim=0:${D},afade=t=out:st=${Math.max(0, D - 1.5)}:d=1.5[m]`, '[1:a][m]amix=inputs=2:normalize=0[bed]') } else graph.push('[1:a]anull[bed]');
   if (voices.length) { // one voice level, and the music steps back while someone speaks

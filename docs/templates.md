@@ -44,8 +44,10 @@ Rules that keep renders right:
 
 ## template.json
 ```json
-{ "name": "Riso Press", "about": "one line for people choosing", "fits": { "steps": 1, "doc": 1, "talk": 0.4 }, "sound": { "mood": "bright", "cut": "print" } }
+{ "name": "Riso Press", "about": "one line for people choosing", "fits": { "steps": 1, "doc": 1, "talk": 0.4 }, "sound": { "cut": "print" } }
 ```
-`fits` says how well the template suits each kind of screen time, 0 to 1: `talk`, `picture`, `quote`, `compare`, `steps`, `doc`, `numbers`. The highest total wins when the script says `"template": "auto"`. `mood` is `calm`, `bright` or `drive`; `cut` is `paper`, `print`, `stamp`, `whoosh` or `none`.
+`fits` says how well the template suits each kind of screen time, 0 to 1: `talk`, `picture`, `quote`, `compare`, `steps`, `doc`, `numbers` (and optional `clip` if a template separates recordings from stills; otherwise `picture` covers both). The highest total wins when the script says `"template": "auto"`.
+
+`sound.cut` chooses the transition effect between scenes: `paper`, `print`, `stamp`, `whoosh` or `none`. Background music is picked from the script's content rather than the template (`story`, `bright`, `drive`, `reveal`, `calm`, `grand`; see `music/songs.json`), though a template that truly needs one track can pin `sound.song` for scripts that leave `music` unset or `"auto"`.
 
 Run `node bin/cli.mjs check <script> -t <id>` on all examples before sharing it.

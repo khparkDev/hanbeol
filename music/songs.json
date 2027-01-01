@@ -1,0 +1,32 @@
+[
+  {
+    "name": "story",
+    "about": "gentle waltz (3/4, 108 BPM); for stories and things that happened",
+    "fits": { "picture": 1, "quote": 1, "talk": 0.45, "compare": 0.3 }
+  },
+  {
+    "name": "bright",
+    "about": "lively pace (4/4, 124 BPM); for steps and how to do something",
+    "fits": { "steps": 1, "doc": 0.65, "numbers": 0.45, "compare": 0.4, "talk": 0.35, "picture": 0.2 }
+  },
+  {
+    "name": "drive",
+    "about": "fast pulse (4/4, 138 BPM); for showing an app or a game",
+    "fits": { "clip": 1, "compare": 0.9, "steps": 0.2, "numbers": 0.2, "talk": 0.1 }
+  },
+  {
+    "name": "reveal",
+    "about": "five-beat pulse (5/4, 116 BPM); for numbers and claims",
+    "fits": { "numbers": 1, "talk": 0.45, "quote": 0.4, "compare": 0.4, "doc": 0.15, "steps": 0.15 }
+  },
+  {
+    "name": "calm",
+    "about": "slow and steady (4/4, 74 BPM); for quiet explanation and documents",
+    "fits": { "doc": 1, "talk": 0.55, "quote": 0.4, "picture": 0.3, "steps": 0.1, "numbers": 0.1 }
+  },
+  {
+    "name": "grand",
+    "about": "broad and measured (4/4, 88 BPM); for big introductions and spoken pieces",
+    "fits": { "talk": 1, "quote": 0.4, "picture": 0.3, "numbers": 0.2 }
+  }
+]

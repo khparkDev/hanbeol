@@ -1,5 +1,5 @@
 // Looks at the finished picture the way a viewer would: text that is cut, hidden, tiny, or a frame that stands still.
-import { FORMATS } from './script.mjs'; import { open, serve, clipFrames } from './stage.mjs';
+import { FORMATS, ScriptError } from './script.mjs'; import { open, serve, clipFrames } from './stage.mjs'; import { SONGS } from './pick.mjs';
 /** Share of the picture that differs between two shots. */
 const differ = (page, a, b, size, over) => page.evaluate(async ([a, b, size, over]) => {
   const px = await Promise.all([a, b].map(async q => { const i = new Image; i.src = 'data:image/jpeg;base64,' + q; await i.decode(); const c = new OffscreenCanvas(size, size), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, size, size); return x.getImageData(0, 0, size, size).data }));
@@ -8,6 +8,8 @@ const differ = (page, a, b, size, over) => page.evaluate(async ([a, b, size, ove
 }, [a.toString('base64'), b.toString('base64'), size, over]);
 
 export async function check({ template, comp, format, cache }) {
+  const pin = template.sound?.song; if (pin !== undefined && !SONGS.includes(pin)) throw Error(`no song "${pin}". There are: ${SONGS.join(', ')}`);
+  if (comp.duration > 3600) throw new ScriptError([`${format}: runs ${Math.round(comp.duration)}s, over the 1 hour (3600s) limit`]);
   const { width: W, height: H } = FORMATS[format], tall = format === 'tall', frames = await clipFrames(comp.clips, cache), srv = await serve(template, comp, frames), bad = [];
   let s;
   try {

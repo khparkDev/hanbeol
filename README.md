@@ -67,14 +67,27 @@ Every scene also takes `id`, `label` (a small tag), `lines` (up to 3) and `chapt
 - Leave out `dur` and the scene lasts as long as its text takes to read.
 - Pictures can be stills or recordings; recordings take `start` and `speed`.
 - `"voice": "line1.wav"` on a scene plays a recorded or synthesised voice. The scene stretches to fit it and the music steps back.
-- `music` is a sound file, `"calm"`, `"bright"`, `"drive"`, or `false`. Leave it out and the template brings its own.
+- `music` is `"auto"` (or left out), one of the six song names below, a sound file, or `false`.
 - `"in": "wide"` keeps a scene out of the Short.
+- A video can run up to one hour (3600 seconds) per format.
 
 The tool does not check whether what the script says is true.
 
 Files must sit in the script's folder; `--allow-outside` lifts that for scripts you trust.
 
+## Music
+When `music` is left out or `"auto"`, the tool scores screen time (`clip`, `picture`, `quote`, `compare`, `steps`, `doc`, `numbers`, `talk`) against `music/songs.json` and picks one of six orchestral tracks. The opening section can enter on a pickup beat and the rest join on whole bars, so the `end` cadence resolves right before the video ends.
+
+| Song | Meter & tempo | Picked for |
+|---|---|---|
+| `story` | 3/4, 108 BPM | fables and things that happened (`picture`, `quote`) |
+| `bright` | 4/4, 124 BPM | how-to guides and ordered work (`steps`) |
+| `drive` | 4/4, 138 BPM | app or game recordings and comparisons (`clip`, `compare`) |
+| `reveal` | 5/4, 116 BPM | figures and claims (`numbers`) |
+| `calm` | 4/4, 74 BPM | quiet explanation and documents (`doc`) |
+| `grand` | 4/4, 88 BPM | big introductions and spoken pieces (`talk` alone) |
+
 To make a template, see [docs/templates.md](docs/templates.md).
 
 ## License
-Code: Apache-2.0. Fonts in `fonts/`: SIL Open Font License, each with its license file.
+Code: Apache-2.0. Fonts in `fonts/`: SIL Open Font License, each with its license file. Music in `music/`: CC0 (see [music/README.md](music/README.md)).
