@@ -35,10 +35,10 @@ jobs:
       - run: npm test
       - name: Check an example
         if: ${{ !cancelled() }}
-        run: node bin/cli.mjs check examples/ai-review/script.json
+        run: node bin/cli.mjs check examples/sun-and-wind/script.json
       - name: Make an example
         if: ${{ !cancelled() }}
-        run: node bin/cli.mjs make examples/ai-review/script.json -f tall -o made
+        run: node bin/cli.mjs make examples/bird-flock/script.json -f tall -o made
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:

@@ -1,0 +1,16 @@
+{
+  "title": "종이를 42번 접으면 달을 지나가요",
+  "template": "auto",
+  "thumbnail": { "lines": ["종이를 접어서", "달까지 가기"] },
+  "publish": { "description": "두께 0.1mm 종이를 반으로 접을 때마다 두께가 두 배가 돼요. 0.1mm에 2를 42번 곱하면 약 44만 km예요.", "tags": ["수학", "과학"] },
+  "scenes": [
+    { "id": "hook", "type": "hook", "label": "두께 0.1mm", "lines": ["종이를 42번 접으면", "달을 지나가요"] },
+    { "id": "rule", "type": "say", "label": "규칙", "lines": ["한 번 접을 때마다", "두께가 두 배예요"] },
+    { "id": "ten", "type": "numbers", "label": "10번 접으면", "lines": ["아직은", "손바닥 너비만 해요"], "items": [{ "label": "10번", "value": 10, "unit": "cm" }] },
+    { "id": "twenty", "type": "numbers", "label": "20번 접으면", "lines": ["건물 30층을", "넘어가요"], "items": [{ "label": "20번", "value": 105, "unit": "m" }] },
+    { "id": "thirty", "type": "numbers", "label": "30번 접으면", "lines": ["여기서부터", "우주예요"], "items": [{ "label": "30번", "value": 107, "unit": "km" }] },
+    { "id": "moon", "type": "numbers", "label": "42번 접으면", "lines": ["달보다", "멀리 가요"], "items": [{ "label": "달까지", "value": 38, "unit": "만 km" }, { "label": "종이 두께", "value": 44, "unit": "만 km" }] },
+    { "id": "real", "type": "say", "label": "그런데", "lines": ["진짜로 접어 보면", "일곱 번쯤에서 막혀요"] },
+    { "id": "end", "type": "outro", "small": "지금 옆에 있는 종이로", "lines": ["몇 번까지 접히는지", "해 보세요"] }
+  ]
+}

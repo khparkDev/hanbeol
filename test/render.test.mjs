@@ -39,7 +39,7 @@ test('check names a scene that depends on the frame before it, and passes one th
   const comp = compile(load(f), 'wide'), out = {};
   await Promise.all(['clean', 'kept'].map(async k => {
     const d = path.join(dir, k); fs.mkdirSync(d);
-    fs.writeFileSync(path.join(d, 'template.html'), `<body style="margin:0;background:#fff"><script src="data/video.js"></script><h1 id=h style="position:absolute;top:300px;font-size:90px">text</h1><script>
+    fs.writeFileSync(path.join(d, 'template.html'), `<body style="margin:0;background:#fff"><script src="data/video.js"></script><div id=h style="position:absolute;top:300px;width:600px;height:400px;background:#000"></div><script>
       let last=0,s=0;window.STAGE={width:innerWidth,height:innerHeight,duration:6,ready:1,scenes:VIDEO.scenes.map(q=>({id:q.id,start:s,end:s+=q.dur})),
       seek(t){h.style.left=(${k === 'kept' ? 't<last?60:0' : 0})+100+t*60+'px';last=t},texts(){const r=h.getBoundingClientRect();return[{text:'text',x:r.x,y:r.y,w:r.width,h:r.height}]}}</script>`);
     out[k] = (await check({ template: { dir: d }, comp, format: 'wide', cache: path.join(dir, 'c') })).bad;

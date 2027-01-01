@@ -1,0 +1,16 @@
+{
+  "title": "해와 바람이 내기를 했어요",
+  "template": "paper-stage",
+  "thumbnail": { "lines": ["해와 바람이", "내기를 했어요"], "image": "sun.jpg" },
+  "publish": { "description": "이솝 우화 «해와 바람»을 짧게 옮겼어요.", "tags": ["이솝우화", "옛이야기"] },
+  "scenes": [
+    { "id": "hook", "type": "hook", "label": "이솝 우화", "lines": ["해와 바람이", "내기를 했어요"], "images": ["road.jpg"] },
+    { "id": "bet", "type": "quote", "label": "내기", "text": "저 나그네 외투를 먼저 벗기면 이기는 거야", "who": "바람" },
+    { "id": "wind", "type": "say", "label": "바람 차례", "lines": ["바람은 있는 힘껏", "불었어요"], "images": ["wind.jpg"] },
+    { "id": "tight", "type": "say", "label": "나그네", "lines": ["불면 불수록", "외투를 꼭 여몄고요"], "images": ["wind.jpg"] },
+    { "id": "turn", "type": "quote", "label": "해 차례", "text": "이제 내가 해 볼게", "who": "해" },
+    { "id": "sun", "type": "say", "label": "해", "lines": ["해는 가만히", "따뜻하게 비췄어요"], "images": ["warm.jpg"] },
+    { "id": "off", "type": "say", "label": "나그네", "lines": ["나그네가 제 손으로", "외투를 벗었어요"], "images": ["sun.jpg"] },
+    { "id": "end", "type": "outro", "small": "끝", "lines": ["누가 이겼는지는", "다 아시죠"] }
+  ]
+}

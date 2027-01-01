@@ -6,6 +6,15 @@
 - 썸네일(1280x720)
 - 제목, 설명, 챕터. 유튜브 규칙(챕터 10초 이상, 제목 100자 등)에 맞는지도 봐요.
 
+<table>
+<tr><td><img src="docs/media/bird-flock.webp" alt="규칙을 하나씩 더해 가는 새 떼 시뮬레이션 녹화"><br><a href="examples/bird-flock">bird-flock</a> · <code>razor-cut</code><br>규칙을 하나씩 더해 가는 새 떼 시뮬레이션 녹화</td>
+<td><img src="docs/media/sun-and-wind.webp" alt="그림 네 장으로 만든 이솝 우화"><br><a href="examples/sun-and-wind">sun-and-wind</a> · <code>paper-stage</code><br>그림 네 장으로 만든 이솝 우화</td></tr>
+<tr><td><img src="docs/media/ai-review.webp" alt="AI가 만든 걸 다른 AI한테 검수시키는 법"><br><a href="examples/ai-review">ai-review</a> · <code>riso-press</code><br>AI가 만든 걸 다른 AI한테 검수시키는 법</td>
+<td><img src="docs/media/paper-moon.webp" alt="종이를 42번 접으면 달을 지나가요"><br><a href="examples/paper-moon">paper-moon</a> · <code>woodblock</code><br>종이를 42번 접으면 달을 지나가요</td></tr>
+</table>
+
+그림마다 같은 대본에서 나온 가로 영상과 쇼츠가 나란히 있어요. 템플릿은 우화만 대본에 적어서 정했고, 나머지 셋은 도구가 내용을 보고 골랐어요.
+
 템플릿은 대본 내용을 보고 골라요. 방법을 알려 주는 대본이면 인쇄 교본, 화면을 보여 주는 대본이면 화면이 꽉 차는 템플릿이에요. 직접 정할 수도 있어요.
 
 ## 준비
@@ -28,13 +37,13 @@ node bin/cli.mjs make    examples/ai-review/script.json     # 전부 만들기
 ## 대본
 ```json
 {
-  "title": "퍼즐 게임에 달리는 섬을 붙였어요",
+  "title": "규칙 세 개면 새 떼가 돼요",
   "template": "auto",
-  "thumbnail": { "lines": ["퍼즐 게임인데", "달려요"], "image": { "src": "run.mp4", "start": 4 } },
-  "publish": { "description": "설명", "tags": ["게임개발"] },
+  "thumbnail": { "lines": ["규칙 세 개로", "새 떼 만들기"], "image": { "src": "flock.mp4", "start": 3 } },
+  "publish": { "description": "설명", "tags": ["코딩"] },
   "scenes": [
-    { "type": "hook", "label": "11월 25일", "lines": ["첫 줄", "둘째 줄"], "images": [{ "src": "run.mp4", "start": 1 }] },
-    { "type": "outro", "small": "다음 화", "lines": ["그날 올릴게요"] }
+    { "type": "hook", "label": "230마리", "lines": ["규칙 세 개면", "새 떼가 돼요"], "images": [{ "src": "flock.mp4", "start": 1 }] },
+    { "type": "outro", "small": "다음 영상", "lines": ["물고기 떼도", "만들어 볼게요"] }
   ]
 }
 ```

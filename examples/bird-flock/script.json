@@ -1,0 +1,16 @@
+{
+  "title": "규칙 세 개면 새 떼가 돼요",
+  "template": "auto",
+  "thumbnail": { "lines": ["규칙 세 개로", "새 떼 만들기"], "image": { "src": "flock.mp4", "start": 3 } },
+  "publish": { "description": "대장 새도 없고 정해진 길도 없어요. 새마다 규칙 세 개만 지키게 하면 무리가 돼요.", "tags": ["시뮬레이션", "코딩"] },
+  "scenes": [
+    { "id": "hook", "type": "hook", "label": "230마리", "lines": ["규칙 세 개면", "새 떼가 돼요"], "images": [{ "src": "flock.mp4", "start": 1 }] },
+    { "id": "one", "type": "say", "label": "규칙 하나", "lines": ["너무 가까우면", "떨어져요"], "images": [{ "src": "apart.mp4", "start": 1 }] },
+    { "id": "two", "type": "say", "label": "규칙 둘", "lines": ["옆에 있는 새와", "같은 쪽을 봐요"], "images": [{ "src": "along.mp4", "start": 1 }] },
+    { "id": "three", "type": "say", "label": "규칙 셋", "lines": ["가까운 새들의", "가운데로 가요"], "images": [{ "src": "flock.mp4", "start": 4 }] },
+    { "id": "both", "type": "compare", "label": "같은 새 230마리", "lines": ["대장도 없는데", "무리가 생겼어요"], "items": [
+      { "label": "규칙 하나", "image": { "src": "apart.mp4", "start": 4 } }, { "label": "규칙 셋", "image": { "src": "flock.mp4", "start": 2 } }] },
+    { "id": "hawk", "type": "say", "label": "매가 오면", "lines": ["무리가 갈라지며", "길을 내줘요"], "images": [{ "src": "hawk.mp4", "start": 2.6 }] },
+    { "id": "end", "type": "outro", "small": "이 폴더의 make-clips.mjs", "lines": ["숫자를 바꿔서", "직접 돌려 보세요"] }
+  ]
+}
